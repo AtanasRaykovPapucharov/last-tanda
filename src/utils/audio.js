@@ -120,6 +120,12 @@ function createBandOutput() {
   }
 }
 
+/** Chan, chan: the end of an exercise. */
+export function ending(sound) {
+  if (!sound || !ready()) return
+  playEnding(band, ctx.currentTime + 0.35, 1)
+}
+
 /** One footfall with a bass note under it, for stepping through a chart by hand. */
 export function step(sound, strong = false) {
   if (!sound || !ready()) return

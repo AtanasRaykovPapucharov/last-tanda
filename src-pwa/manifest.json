@@ -1,0 +1,28 @@
+{
+  "id": "last-tanda",
+  "name": "Последната танда",
+  "short_name": "Танда",
+  "description": "Двуезична книга-игра за танго, с уроци и радио",
+  "lang": "bg",
+  "categories": ["books", "games", "education"],
+  "display": "standalone",
+  "display_override": ["standalone"],
+  "orientation": "any",
+  "background_color": "#e4e9e6",
+  "theme_color": "#e4e9e6",
+  "icons": [
+    { "src": "icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Книга", "url": "bg/book" },
+    { "name": "Дневна тренировка", "url": "bg/practice" },
+    { "name": "Уроци", "url": "bg/lessons" }
+  ]
+}

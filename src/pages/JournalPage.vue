@@ -1,5 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router'
+import { symRoundedMap } from '@quasar/extras/material-symbols-rounded'
 import FootPrint from '@/components/FootPrint.vue'
 import SceneArt from '@/components/SceneArt.vue'
 import StatMeters from '@/components/StatMeters.vue'
@@ -66,6 +67,20 @@ function jump(i) {
     </section>
 
     <section>
+      <h2>{{ $t('map.title') }}</h2>
+      <p class="muted">{{ game.endings.length ? $t('map.intro') : $t('map.locked') }}</p>
+      <q-btn
+        v-if="game.endings.length"
+        flat
+        no-caps
+        class="btn-line to-map"
+        :icon="symRoundedMap"
+        :to="{ name: 'map' }"
+        :label="$t('book.map')"
+      />
+    </section>
+
+    <section>
       <h2>{{ $t('journal.path') }}</h2>
       <p v-if="!game.trail.length" class="muted">{{ $t('journal.noPath') }}</p>
       <template v-else>
@@ -106,6 +121,9 @@ section {
 }
 h2 {
   padding-bottom: 10px;
+}
+.to-map {
+  margin-top: 16px;
 }
 .film {
   display: grid;

@@ -16,6 +16,10 @@ const defaults = () => ({
   showStats: true,
   motion: true,
   awake: false,
+  // Reading aloud: speed, one chosen voice per language, and every scene by itself.
+  voiceRate: 'normal',
+  voices: { bg: '', en: '' },
+  readScenes: false,
   // Dance and sound. `rhythm` is how strict the game is, `practice` which music plays.
   practice: 'tango',
   tempo: 54,

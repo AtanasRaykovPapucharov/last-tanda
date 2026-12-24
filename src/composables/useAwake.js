@@ -1,14 +1,14 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useSettingsStore } from '@/stores/settings.js'
 
-/** Keeps the screen on while a page is open, if the reader asked for it. */
-export function useAwake() {
+/** Keeps the screen on while a page is open: always, or if the reader asked for it. */
+export function useAwake({ always = false } = {}) {
   const settings = useSettingsStore()
   let lock = null
   let left = false
 
   async function update() {
-    const wanted = settings.awake && !left && document.visibilityState === 'visible'
+    const wanted = (always || settings.awake) && !left && document.visibilityState === 'visible'
     if (!wanted) {
       lock?.release()
       lock = null

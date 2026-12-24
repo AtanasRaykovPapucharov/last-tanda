@@ -1,16 +1,19 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
-import { symRoundedUndo } from '@quasar/extras/material-symbols-rounded'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { symRoundedShare, symRoundedUndo } from '@quasar/extras/material-symbols-rounded'
 import ChoiceList from '@/components/ChoiceList.vue'
 import CortinaScreen from '@/components/CortinaScreen.vue'
 import DanceFloor from '@/components/DanceFloor.vue'
 import LinkedText from '@/components/LinkedText.vue'
+import ListenButton from '@/components/ListenButton.vue'
 import SceneArt from '@/components/SceneArt.vue'
 import StatMeters from '@/components/StatMeters.vue'
 import { ENDINGS, SCENES } from '@/content/story/structure.js'
 import { useGameStore } from '@/stores/game.js'
 import { useSettingsStore } from '@/stores/settings.js'
 import { useAwake } from '@/composables/useAwake.js'
+import { useNarrator } from '@/composables/useNarrator.js'
 import { useStory } from '@/composables/useStory.js'
 import { fetchAhead } from '@/utils/pictures.js'
 
@@ -31,11 +34,46 @@ const gainedStats = computed(() =>
 )
 const gainedClues = computed(() => game.gained?.clues || [])
 
+// Reading aloud: the title, the paragraphs, then the choices that are open.
+const { t } = useI18n({ useScope: 'global' })
+const narrator = useNarrator()
+const LEAD = 1
+const aloud = computed(() => {
+  const options = game.current.choices
+    .filter((c) => game.allowed(c.when) && game.allowed(c.needs))
+    .map((c) => prose.value.choices[c.id])
+  return [
+    `${prose.value.title}.`,
+    ...paragraphs.value.map((p) => p.text || p.credit.join(': ')),
+    ...(options.length ? [`${t('listen.choices')} ${options.join(`. ${t('listen.or')}: `)}.`] : []),
+  ]
+})
+/** The paragraph being read, or -1. */
+const spokenAt = computed(() =>
+  narrator.now.owner === game.scene && narrator.now.part !== null ? narrator.now.part - LEAD : -1,
+)
+const lines = ref(null)
+watch(spokenAt, (i) => {
+  const box = lines.value?.children[i]?.getBoundingClientRect()
+  if (!box || (box.top > 70 && box.bottom < window.innerHeight - 80)) return
+  lines.value.children[i].scrollIntoView({
+    block: 'center',
+    behavior: settings.isStill() ? 'auto' : 'smooth',
+  })
+})
+function readAlong() {
+  if (settings.readScenes && !game.curtain && narrator.can() !== 'no')
+    narrator.start(game.scene, aloud.value)
+}
+
+const EndingCard = defineAsyncComponent(() => import('@/components/EndingCard.vue'))
+const sharing = ref(false)
 const heading = ref(null)
 const dancing = ref(null)
 const danceOpen = ref(false)
 
 function choose(choice) {
+  narrator.stop()
   if (!choice.check) game.take(choice)
   else if (settings.skipDances) settle(choice, game.stats[choice.check.stat] >= choice.check.min)
   else {
@@ -45,7 +83,7 @@ function choose(choice) {
 }
 
 function settle(choice, passed) {
-  game.take(passed ? choice.pass : choice.fail)
+  game.take(passed ? choice.pass : choice.fail, choice)
 }
 
 function danced(passed) {
@@ -71,6 +109,7 @@ watch(
     await nextTick()
     window.scrollTo(0, 0)
     heading.value?.focus({ preventScroll: true })
+    readAlong()
   },
 )
 </script>
@@ -95,6 +134,8 @@ watch(
 
           <h1 ref="heading" tabindex="-1">{{ prose.title }}</h1>
 
+          <ListenButton :owner="game.scene" :parts="aloud" :label="$t('listen.scene')" />
+
           <p v-if="gainedStats.length || gainedClues.length" class="gained">
             <span v-for="[s, n] in gainedStats" :key="s">{{ $t(`stats.${s}`) }} +{{ n }}</span>
             <router-link v-for="c in gainedClues" :key="c" :to="{ name: 'journal' }">
@@ -102,13 +143,13 @@ watch(
             </router-link>
           </p>
 
-          <div class="prose">
+          <div ref="lines" class="prose">
             <template v-for="(p, i) in paragraphs" :key="`${game.scene}-${i}`">
-              <dl v-if="p.credit" class="credit">
+              <dl v-if="p.credit" :class="['credit', { spoken: i === spokenAt }]">
                 <dt>{{ p.credit[0] }}</dt>
                 <dd>{{ p.credit[1] }}</dd>
               </dl>
-              <LinkedText v-else :text="p.text" />
+              <LinkedText v-else :text="p.text" :class="{ spoken: i === spokenAt }" />
             </template>
           </div>
 
@@ -119,15 +160,25 @@ watch(
               unelevated
               no-caps
               class="btn-main"
-              :label="$t('book.again')"
-              @click="game.restart()"
+              :icon="symRoundedShare"
+              :label="$t('book.share')"
+              @click="sharing = true"
+            />
+            <q-btn flat no-caps class="btn-line" :to="{ name: 'map' }" :label="$t('book.map')" />
+            <q-btn
+              v-if="game.canStepBack"
+              flat
+              no-caps
+              class="btn-quiet"
+              :label="$t('book.lastChoice')"
+              @click="game.stepBack()"
             />
             <q-btn
               flat
               no-caps
-              class="btn-line"
-              :label="$t('book.lastChoice')"
-              @click="game.stepBack()"
+              class="btn-quiet"
+              :label="$t('book.again')"
+              @click="game.restart()"
             />
             <q-btn
               flat
@@ -151,7 +202,16 @@ watch(
       </div>
     </article>
 
-    <q-dialog v-model="danceOpen" :maximized="$q.screen.lt.md" persistent>
+    <q-dialog v-model="sharing" :aria-label="$t('ending.card')">
+      <EndingCard @close="sharing = false" />
+    </q-dialog>
+
+    <q-dialog
+      v-model="danceOpen"
+      :maximized="$q.screen.lt.md"
+      :aria-label="$t('dance.title')"
+      persistent
+    >
       <div class="dance-frame">
         <DanceFloor
           :check="dancing.check"
@@ -204,6 +264,11 @@ h1 {
 }
 .prose {
   padding-bottom: 34px;
+}
+/* The paragraph being read aloud */
+.spoken {
+  background: color-mix(in srgb, var(--ink-b) 26%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--ink-b) 26%, transparent);
 }
 /* Closing credits, set the way they roll: role on the left, name on the right. */
 .credit {

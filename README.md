@@ -1,7 +1,7 @@
 # Последната танда / The Last Tanda
 
 Двуезична (български и английски) книга-игра с раздел за уроци по аржентинско танго.
-Направена с Quasar 2, Vue 3, Pinia и vue-i18n. Светъл и тъмен режим.
+Направена с Quasar 2, Vue 3, Pinia и vue-i18n. Светъл и тъмен режим. Инсталира се като приложение и работи без интернет.
 
 A bilingual tango gamebook with Argentine tango lessons. English notes are at the end.
 
@@ -12,24 +12,27 @@ A bilingual tango gamebook with Argentine tango lessons. English notes are at th
 ```bash
 npm install
 npm run dev      # отваря http://localhost:9000
-npm run build    # готовият сайт е в dist/spa
-npm test         # проверява историята, преводите, схемите, нотите и радиото
+npm run build    # готовият сайт е в dist/pwa
+npm test         # проверява историята, картата, преводите, схемите, нотите и адресите
 npm run lint
 ```
+
+За локална проверка на готовия сайт: `npx quasar serve dist/pwa --history`. Отварянето на `index.html` с двоен клик не работи. Режимът без интернет се пробва само с готовия сайт, не с `npm run dev`.
 
 ## Качване във Vercel
 
 В проекта има готов `vercel.json`. Импортирай хранилището във Vercel или пусни `npx vercel` в папката. Други настройки не трябват.
 
-- **Компилиране:** `npm ci`, `npm run build`, готовият сайт е в `dist/spa`. Версията на Node се взима от `engines` в `package.json`.
-- **Кеш:** файловете в `/assets` имат отпечатък в името и се пазят една година. `index.html` се проверява при всяко отваряне, затова новата версия се вижда веднага.
-- **Сигурност:** Content-Security-Policy разрешава само това, което приложението ползва: собствените файлове, YouTube без бисквитки, указателя на радиостанции и звук по https. Ако добавиш външна услуга, например статистика, добави адреса ѝ там. Инструментите на Vercel върху пробните версии (Toolbar) също са блокирани по тази причина.
-- **Кратки адреси:** `/bg/lessons/ocho` пренасочва към `/#/bg/lessons/ocho`.
+- **Компилиране:** `npm ci`, `npm run build`, готовият сайт е в `dist/pwa`. Версията на Node се взима от `engines` в `package.json`.
+- **Адрес на сайта:** нужен е за `sitemap.xml` и за картинките при споделяне. Взима се сам от Vercel, ако системните променливи са включени в настройките на проекта. Иначе добави променлива `SITE_URL`, например `https://tanda.example`.
+- **Кеш:** файловете в `/assets` имат отпечатък в името и се пазят една година. `sw.js` и страниците се проверяват при всяко отваряне.
+- **Сигурност:** Content-Security-Policy разрешава само това, което приложението ползва: собствените файлове, YouTube без бисквитки, указателя на радиостанции и звук по https. Ако добавиш външна услуга, например статистика, добави адреса ѝ там. Лентата Vercel Toolbar в пробните версии също е блокирана по тази причина.
 
 ## Друг хостинг
 
-`dist/spa` може да се качи на всеки статичен хостинг, включително в подпапка.
-Отварянето на `index.html` с двоен клик не работи. За локална проверка: `npx serve dist/spa`.
+`dist/pwa` може да се качи на всеки статичен хостинг. Всеки адрес е истинска страница, затова не трябват пренасочвания. За непознат адрес хостингът трябва да показва `404.html`. За подпапка компилирай с `BASE_PATH=/tango/ npm run build`.
+
+Старите адреси с `#`, например `/#/bg/lessons/ocho`, продължават да работят.
 
 ## Къде какво е
 
@@ -42,26 +45,47 @@ npm run lint
 | `src/content/radio.js`             | Вградените радиостанции                                                   |
 | `src/stores/`                      | Pinia: `game`, `lessons`, `radio`, `settings`, със запис в localStorage   |
 | `src/utils/engine.js`              | Правилата на играта, без зависимост от Vue                                |
+| `src/utils/map.js`                 | Картата: мястото на всяка сцена и всички пътища                           |
+| `src/utils/plan.js`                | Как се сглобява дневната тренировка                                       |
+| `src/utils/speech.js`              | Четене на глас с гласовете на устройството                                |
+| `src/utils/card.js`                | Картичките с финала и картинките при споделяне                            |
 | `src/utils/score.js`               | Нотите: оригинално танго, валс и милонга, акорди и ритми                  |
 | `src/utils/band.js`                | Инструментите: бандонеон, цигулки, пиано и контрабас, без звукови файлове |
 | `src/utils/audio.js`               | Свири нотите в такт, за танците и упражненията                            |
-| `src/utils/texts.js`               | Зарежда текстовете само за нужния език и страница                         |
 | `src/utils/steps.js`               | Мерките на стъпките и местата на номерата в схемите                       |
+| `src/utils/site.js`                | Всички адреси, със заглавие, описание и картинка                          |
 | `src/art/`                         | Илюстрациите, SVG с две мастила. Зареждат се една по една                 |
 | `src/css/looks.scss`               | Хартиите, мастилата и цветовете на всяка глава, за светъл и тъмен режим   |
-| `src/css/app.scss`                 | Общи стилове                                                              |
+| `src-pwa/`                         | Името и иконите на инсталираното приложение, известието за ново издание   |
+| `scripts/pages.js`                 | След компилиране пише по една HTML страница за всеки адрес                |
+| `scripts/share-images.js`          | Рисува картинките в `public/share`                                        |
+| `docs/teacher-review-bg.pdf`       | Лист за проверка на уроците от учител по танго                            |
 
 ## Как се добавя сцена
 
 1. Добави я в `structure.js` с `chapter`, `art` и `choices`.
 2. Добави текста ѝ под същия ключ в `bg.js` и `en.js`.
-3. Пусни `npm test`. Тестовете казват, ако липсва превод, ако сцената е недостижима или ако читателят може да заседне.
+3. Дай ѝ място на картата в `src/utils/map.js`.
+4. Пусни `npm test`. Тестовете казват, ако липсва превод или място на картата, ако сцената е недостижима или ако читателят може да заседне.
 
 В текста `[[ocho|осмица]]` прави връзка към урок. `{ when, text }` е абзац, който се показва само при дадено условие. `Роля | Име` се изписва като ред от финални надписи.
+
+## След промяна на заглавие, илюстрация или схема
+
+Картинките за споделяне в `public/share` са готови файлове и не се обновяват сами. Начинът е описан в началото на `scripts/share-images.js`. Листът за учител в `docs` също показва уроците такива, каквито са били при създаването му.
 
 ## Как се добавя компонент на Quasar
 
 За да е лека първата страница, `postcss.config.js` оставя само стиловете на Quasar, които се ползват. Когато добавиш нов компонент, допиши името му в `USED` в този файл. В режим на разработка всички стилове са налице, затова провери и готовата версия.
+
+## Без интернет
+
+- При първото отваряне книгата, уроците, картинките и шрифтовете се записват на устройството, около 1,4 MB. Радиото и видеата искат връзка.
+- Когато качиш нова версия, читателят вижда „Има ново издание на книгата“ и сам решава кога да обнови. Записаната игра остава.
+
+## Четене на глас
+
+Чете гласът на устройството, а приложението не изпраща текст никъде. Някои гласове обаче са на самия браузър и работят през интернет. Ако няма български глас, бутонът „Чуй“ не се показва и настройките обясняват защо.
 
 ## Радио
 
@@ -78,6 +102,7 @@ npm run lint
 
 ## English
 
-Requires Node.js 22.22 or newer. `npm install`, then `npm run dev`. Build with `npm run build`; serve `dist/spa` from any static host, or import the repository in Vercel, where `vercel.json` sets everything up.
+Requires Node.js 22.22 or newer. `npm install`, then `npm run dev`. `npm run build` writes an installable, offline-capable site to `dist/pwa`, with one HTML page per address. Serve it from any static host, or import the repository in Vercel, where `vercel.json` sets everything up. Set `SITE_URL` for the sitemap and full sharing links, and `BASE_PATH=/folder/` for a subfolder.
+
+The branching graph is in `src/content/story/structure.js`, the prose in `bg.js` and `en.js` next to it, and every scene needs a place in `src/utils/map.js`. `npm test` checks that every scene is translated, reachable, on the map and free of dead ends.
 When you start using another Quasar component, add its name to `USED` in `postcss.config.js`, which trims unused Quasar styles from the production build.
-The branching graph is in `src/content/story/structure.js`, the prose in `bg.js` and `en.js` next to it, and `npm test` checks that every scene is translated, reachable and free of dead ends.

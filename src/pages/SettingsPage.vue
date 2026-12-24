@@ -1,13 +1,17 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { symRoundedDownload } from '@quasar/extras/material-symbols-rounded'
 import InkSwatch from '@/components/InkSwatch.vue'
+import ListenButton from '@/components/ListenButton.vue'
 import SceneArt from '@/components/SceneArt.vue'
 import SettingChoice from '@/components/SettingChoice.vue'
 import SettingToggle from '@/components/SettingToggle.vue'
 import { useGameStore } from '@/stores/game.js'
 import { useSettingsStore } from '@/stores/settings.js'
+import { RATES, useNarrator } from '@/composables/useNarrator.js'
 import { useStory } from '@/composables/useStory.js'
+import { device, isApple } from '@/utils/device.js'
 import { FACES, INKS, LEADINGS, PAPERS, PICTURES, TEXT_SIZES } from '@/utils/looks.js'
 import { step } from '@/utils/audio.js'
 
@@ -27,6 +31,10 @@ const leadings = computed(() =>
   LEADINGS.map((_, value) => ({ value, label: t(`settings.leadings.${value}`) })),
 )
 const modes = computed(() => options('settings.modes', ['light', 'dark']))
+
+const narrator = useNarrator()
+const voices = computed(narrator.list)
+const rates = computed(() => options('settings.voiceRates', Object.keys(RATES)))
 
 const sample = computed(() => story.value.scenes.walkgood.text.slice(0, 2))
 const canStayAwake = 'wakeLock' in navigator
@@ -124,6 +132,38 @@ function restart() {
       </section>
 
       <section>
+        <h2>{{ $t('settings.voice') }}</h2>
+        <p v-if="narrator.can() === 'no'">{{ $t('settings.voiceNone') }}</p>
+        <template v-else>
+          <p class="muted">{{ $t('settings.voiceText') }}</p>
+          <div v-if="voices.length > 1">
+            <label for="voice" class="label">{{ $t('settings.voicePick') }}</label>
+            <select id="voice" v-model="settings.voices[settings.locale]">
+              <option value="">{{ $t('settings.voiceAuto') }}</option>
+              <option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">
+                {{ v.name }}
+              </option>
+            </select>
+          </div>
+          <SettingChoice
+            v-model="settings.voiceRate"
+            :legend="$t('settings.voiceRate')"
+            :options="rates"
+          />
+          <SettingToggle
+            v-model="settings.readScenes"
+            :label="$t('settings.voiceEvery')"
+            :help="$t('settings.voiceEveryHelp')"
+          />
+          <ListenButton
+            :owner="`sample-${settings.voiceRate}-${settings.voices[settings.locale]}`"
+            :parts="sample"
+            :label="$t('settings.voiceTry')"
+          />
+        </template>
+      </section>
+
+      <section>
         <h2>{{ $t('settings.dance') }}</h2>
         <SettingToggle
           v-model="settings.skipDances"
@@ -158,6 +198,24 @@ function restart() {
             @change="step(true, true)"
           />
         </div>
+      </section>
+
+      <section>
+        <h2>{{ $t('settings.device') }}</h2>
+        <p v-if="device.installed">{{ $t('settings.installed') }}</p>
+        <div v-else-if="device.install">
+          <q-btn
+            unelevated
+            no-caps
+            class="btn-main"
+            :icon="symRoundedDownload"
+            :label="$t('settings.install')"
+            @click="device.install()"
+          />
+          <p class="muted note">{{ $t('settings.installHelp') }}</p>
+        </div>
+        <p v-else-if="isApple">{{ $t('settings.installApple') }}</p>
+        <p class="muted">{{ $t(device.stored ? 'settings.stored' : 'settings.notStored') }}</p>
       </section>
 
       <section>
@@ -235,6 +293,19 @@ h2 {
 }
 .label {
   font-weight: 750;
+}
+select {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
 }
 .confirm {
   display: flex;

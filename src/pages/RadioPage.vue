@@ -10,6 +10,7 @@ import LiveBars from '@/components/LiveBars.vue'
 import RadioSet from '@/components/RadioSet.vue'
 import { STATIONS } from '@/content/radio.js'
 import { useRadioStore } from '@/stores/radio.js'
+import { device } from '@/utils/device.js'
 
 const { t, te, locale } = useI18n({ useScope: 'global' })
 const radio = useRadioStore()
@@ -68,7 +69,7 @@ const isActive = (s) => radio.isOn && s.id === radio.current?.id
           />
         </div>
       </div>
-      <p class="status" aria-live="polite">{{ message }}</p>
+      <p class="status" aria-live="polite">{{ device.online ? message : $t('device.offline') }}</p>
     </header>
 
     <section class="list">

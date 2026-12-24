@@ -1,20 +1,25 @@
 <script setup>
 import { computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import {
   symRoundedArrowBack,
   symRoundedAutoStories,
   symRoundedCheckCircle,
+  symRoundedTimer,
 } from '@quasar/extras/material-symbols-rounded'
 import LessonDiagram from '@/components/LessonDiagram.vue'
+import ListenButton from '@/components/ListenButton.vue'
 import PracticePlayer from '@/components/PracticePlayer.vue'
 import VideoEmbed from '@/components/VideoEmbed.vue'
-import { LESSONS } from '@/content/lessons/structure.js'
+import { LESSONS, TERMS } from '@/content/lessons/structure.js'
 import { useGameStore } from '@/stores/game.js'
 import { useLessonsStore } from '@/stores/lessons.js'
-import { TERMS, useLessons } from '@/composables/useLessons.js'
+import { useLessons } from '@/composables/useLessons.js'
 import { usePracticeSession } from '@/composables/usePractice.js'
+import { device } from '@/utils/device.js'
 
+const { t } = useI18n({ useScope: 'global' })
 const route = useRoute()
 const game = useGameStore()
 const store = useLessonsStore()
@@ -23,6 +28,18 @@ const lessons = useLessons()
 const index = computed(() => LESSONS.findIndex((l) => l.slug === route.params.slug))
 const lesson = computed(() => LESSONS[index.value])
 const text = computed(() => lessons.value[route.params.slug])
+/** The whole lesson in the order of the page, headings included. */
+const aloud = computed(() => {
+  const l = text.value
+  return [
+    l.what,
+    `${t('lessons.keys')}: ${l.keys.join(' ')}`,
+    `${t('lessons.leader')}: ${l.leader}`,
+    `${t('lessons.follower')}: ${l.follower}`,
+    `${t('lessons.mistake')}: ${l.mistake}`,
+    `${t('lessons.practice')}: ${l.practice}`,
+  ]
+})
 const inks = { basic: 'paris', middle: 'bargain', advanced: 'stage', codes: 'aurora' }
 // Lessons that open a choice in the story.
 const KEYS = ['abrazo', 'cabeceo', 'pausa', 'intercambio']
@@ -56,7 +73,16 @@ watch(() => route.params.slug, practice.stop)
           :label="$t('lessons.all')"
         />
         <q-btn
-          v-if="game.started"
+          v-if="store.session"
+          flat
+          no-caps
+          class="btn-quiet"
+          :icon="symRoundedTimer"
+          :to="{ name: 'practice' }"
+          :label="$t('workout.link')"
+        />
+        <q-btn
+          v-else-if="game.started"
           flat
           no-caps
           class="btn-quiet"
@@ -83,6 +109,11 @@ watch(() => route.params.slug, practice.stop)
 
         <div class="body">
           <p class="what">{{ text.what }}</p>
+          <ListenButton
+            :owner="`lesson-${lesson.slug}`"
+            :parts="aloud"
+            :label="$t('listen.lesson')"
+          />
 
           <h2>{{ $t('lessons.keys') }}</h2>
           <ul>
@@ -132,7 +163,9 @@ watch(() => route.params.slug, practice.stop)
                 :title="`${TERMS[lesson.slug]} ${i + 1}`"
               />
             </div>
-            <p class="muted small">{{ $t('lessons.videoNote') }}</p>
+            <p class="muted small">
+              {{ device.online ? $t('lessons.videoNote') : $t('device.offline') }}
+            </p>
           </template>
         </div>
       </div>

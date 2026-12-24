@@ -5,6 +5,9 @@
  * the toes point, clockwise from "up". Each step lists the feet that land on
  * that beat: w = 'L' (leader) or 'F' (follower), f = 'l' or 'r'.
  *
+ * drill: 'solo' or 'pair' says who the exercise is for. Lessons without one are
+ * about manners, not movement, and stay out of the daily practice.
+ *
  * Videos were chosen in the reference project quasar-app-tango.
  */
 
@@ -21,18 +24,43 @@ const F = (f, x, y, rot = 180) => ({ w: 'F', f, x, y, rot })
 
 const standing = [L('l', 45, 77), L('r', 55, 77), F('r', 45, 51), F('l', 55, 51)]
 
+/** Spanish terms are the same in every language, as on a real dance floor. */
+export const TERMS = {
+  abrazo: 'Abrazo',
+  'cambio-de-peso': 'Cambio de peso',
+  caminata: 'Caminata',
+  pausa: 'Pausa',
+  salida: 'Salida',
+  cruzada: 'Cruzada',
+  pivote: 'Pivote',
+  ocho: 'Ocho',
+  'media-luna': 'Media luna',
+  sacada: 'Sacada',
+  giro: 'Giro',
+  boleo: 'Boleo',
+  gancho: 'Gancho',
+  volcada: 'Volcada',
+  colgada: 'Colgada',
+  intercambio: 'Intercambio',
+  cabeceo: 'Cabeceo',
+  ronda: 'Ronda',
+  tanda: 'Tanda',
+}
+
 export const LEVELS = ['basic', 'middle', 'advanced', 'codes']
 
 export const LESSONS = [
   {
     slug: 'abrazo',
     level: 'basic',
+    drill: 'pair',
     diagram: { type: 'embrace' },
     videos: ['emd2WDidlbc'],
   },
   {
     slug: 'cambio-de-peso',
     level: 'basic',
+    drill: 'solo',
     diagram: {
       type: 'floor',
       start: standing,
@@ -48,6 +76,7 @@ export const LESSONS = [
   {
     slug: 'caminata',
     level: 'basic',
+    drill: 'solo',
     diagram: {
       type: 'floor',
       // Stride and distance are equal, so the leader steps where the follower has just been.
@@ -64,6 +93,7 @@ export const LESSONS = [
   {
     slug: 'pausa',
     level: 'basic',
+    drill: 'solo',
     diagram: {
       type: 'floor',
       start: [L('l', 45, 105), L('r', 55, 105), F('r', 45, 87), F('l', 55, 87)],
@@ -81,6 +111,7 @@ export const LESSONS = [
   {
     slug: 'salida',
     level: 'basic',
+    drill: 'pair',
     diagram: {
       type: 'floor',
       start: [L('l', 62, 98), L('r', 72, 98), F('r', 62, 78), F('l', 72, 78)],
@@ -95,6 +126,7 @@ export const LESSONS = [
   {
     slug: 'cruzada',
     level: 'basic',
+    drill: 'pair',
     diagram: {
       type: 'floor',
       start: [L('l', 66, 107), L('r', 76, 107), F('r', 66, 88), F('l', 76, 88)],
@@ -112,6 +144,7 @@ export const LESSONS = [
   {
     slug: 'pivote',
     level: 'middle',
+    drill: 'solo',
     diagram: {
       type: 'floor',
       // One foot, turning on the ball. Only the current direction is inked.
@@ -130,6 +163,7 @@ export const LESSONS = [
   {
     slug: 'ocho',
     level: 'middle',
+    drill: 'solo',
     diagram: {
       type: 'floor',
       start: [L('l', 45, 98), L('r', 55, 98), F('r', 45, 66), F('l', 55, 66)],
@@ -151,6 +185,7 @@ export const LESSONS = [
   {
     slug: 'media-luna',
     level: 'middle',
+    drill: 'solo',
     diagram: {
       type: 'floor',
       start: [L('l', 45, 62), L('r', 55, 62), F('r', 52, 25), F('l', 62, 25)],
@@ -162,23 +197,27 @@ export const LESSONS = [
   {
     slug: 'sacada',
     level: 'middle',
+    drill: 'pair',
     diagram: {
       type: 'floor',
       start: [L('l', 42, 104), L('r', 52, 104), F('r', 34, 62), F('l', 44, 62)],
       steps: [
-        [F('l', 76, 62, 172)],
-        // The leader steps into the space the follower is leaving.
-        [L('r', 55, 66, 14)],
-        [F('r', 84, 44, 225)],
-        [L('l', 47, 45, 26)],
+        // Both on one beat: as her weight leaves the right foot, he steps close beside it.
+        [F('l', 78, 62, 172), L('r', 46.5, 66, 14)],
+        // The released leg swings round by itself.
+        [F('r', 86, 43, 225), L('l', 53, 46, 26)],
       ],
-      paths: [{ w: 'L', d: 'M54 92C56 86 56 82 55.5 78', tip: 'M52.5 81L55.4 76.5 58.6 81' }],
+      paths: [
+        { w: 'L', d: 'M52.5 93C52.5 88 51 83 49.4 79', tip: 'M46.4 81.4L49 77.4 52.8 80' },
+        { w: 'F', d: 'M34 52C38 34 62 26 80 33', tip: 'M76.4 28.4L81 33.4 74.6 35' },
+      ],
     },
     videos: ['zsiG6syustM', 'rSB6Uw31F30'],
   },
   {
     slug: 'giro',
     level: 'middle',
+    drill: 'solo',
     diagram: {
       type: 'floor',
       start: [L('l', 45, 62), L('r', 55, 62)],
@@ -198,16 +237,25 @@ export const LESSONS = [
   {
     slug: 'boleo',
     level: 'advanced',
+    drill: 'solo',
     diagram: {
       type: 'floor',
-      start: [L('l', 45, 98), L('r', 55, 98), F('l', 54, 62, 180)],
+      start: [L('l', 45, 98), L('r', 55, 98), F('r', 40, 60), F('l', 50, 60)],
       steps: [
-        [F('l', 54, 62, 150)],
-        [F('r', 80, 34, 50)],
-        [F('l', 54, 62, 205)],
-        [F('r', 34, 46, 190)],
+        // She turns as if for a back ocho, and the free leg travels out behind her.
+        [F('l', 50, 60, 215)],
+        [F('r', 75, 37, 230)],
+        // The turn is reversed: the leg is late, comes back past the ankle and steps forward.
+        [F('l', 50, 60, 140)],
+        [F('r', 77, 76, 122)],
       ],
-      paths: [{ w: 'F', d: 'M46 52C46 30 64 16 80 22 94 28 84 46 62 42 52 40 46 36 40 40' }],
+      paths: [
+        {
+          w: 'F',
+          d: 'M40 50C40 32 58 20 76 24 92 28 86 46 68 50 60 52 60 62 66 68',
+          tip: 'M61.4 67.4L67 69 65.4 63.4',
+        },
+      ],
       turning: true,
     },
     videos: ['xOYbtIQ2tSA'],
@@ -215,41 +263,51 @@ export const LESSONS = [
   {
     slug: 'gancho',
     level: 'advanced',
+    drill: 'solo',
     diagram: {
       type: 'floor',
-      start: [L('l', 34, 90, 10), F('r', 64, 40, 190)],
+      start: [L('l', 38, 99, 8), L('r', 49, 99, 8), F('r', 38, 35.5, 258), F('l', 36, 48, 258)],
       steps: [
-        [L('r', 52, 66, 24)],
-        [F('l', 76, 62, 200)],
-        // The hook: in behind the leader's leg and out by the same path.
-        [F('l', 41, 76, 100)],
-        [F('l', 80, 36, 190)],
+        // Her step back opens the space, and his leg enters it while her left leg is still free.
+        [F('r', 81, 41, 252), L('r', 59, 64, 14)],
+        // The free leg meets his, bends round it behind the heel, and leaves by the same path.
+        [F('l', 43.5, 67, 215)],
+        [F('l', 36, 48, 258)],
       ],
-      paths: [{ w: 'F', d: 'M76 72C74 88 54 92 44 85 36 79 38 70 46 70' }],
+      paths: [
+        {
+          w: 'F',
+          d: 'M40 57C40 70 44 81 55 82 63 82 67 79 66 76',
+          tip: 'M62.6 78.6L65.8 74.8 68.6 79',
+        },
+      ],
     },
     videos: ['zB_3pDRI-FU'],
   },
   {
     slug: 'volcada',
     level: 'advanced',
+    drill: 'pair',
     diagram: { type: 'axis', lean: 'in' },
     videos: ['76-r6RiGufQ'],
   },
   {
     slug: 'colgada',
     level: 'advanced',
+    drill: 'pair',
     diagram: { type: 'axis', lean: 'out' },
     videos: ['0rWh4Z9mVHQ'],
   },
   {
     slug: 'intercambio',
     level: 'advanced',
+    drill: 'pair',
     diagram: { type: 'embrace', swap: true },
     videos: [],
   },
 
   { slug: 'cabeceo', level: 'codes', diagram: { type: 'cabeceo' }, videos: [] },
-  { slug: 'ronda', level: 'codes', diagram: { type: 'ronda' }, videos: [] },
+  { slug: 'ronda', level: 'codes', drill: 'solo', diagram: { type: 'ronda' }, videos: [] },
   { slug: 'tanda', level: 'codes', diagram: { type: 'tanda' }, videos: [] },
 ]
 

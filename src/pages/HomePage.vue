@@ -1,14 +1,15 @@
 <script setup>
 import { computed } from 'vue'
+import { symRoundedTimer } from '@quasar/extras/material-symbols-rounded'
 import SceneArt from '@/components/SceneArt.vue'
 import LessonDiagram from '@/components/LessonDiagram.vue'
 import RadioSet from '@/components/RadioSet.vue'
 import { STATIONS } from '@/content/radio.js'
-import { findLesson } from '@/content/lessons/structure.js'
+import { findLesson, TERMS } from '@/content/lessons/structure.js'
 import { useGameStore } from '@/stores/game.js'
 import { useRadioStore } from '@/stores/radio.js'
 import { useStory } from '@/composables/useStory.js'
-import { TERMS, useLessons } from '@/composables/useLessons.js'
+import { useLessons } from '@/composables/useLessons.js'
 
 const game = useGameStore()
 const radio = useRadioStore()
@@ -69,6 +70,14 @@ const shown = ['abrazo', 'caminata', 'ocho', 'giro'].map(findLesson)
           <span class="muted">{{ lessons[l.slug].name }}</span>
         </router-link>
       </div>
+      <q-btn
+        flat
+        no-caps
+        class="btn-line daily"
+        :icon="symRoundedTimer"
+        :to="{ name: 'practice' }"
+        :label="$t('nav.practice')"
+      />
     </section>
 
     <section class="sheet-w air" data-inks="aurora">
@@ -189,6 +198,9 @@ h1 {
 .teach-head {
   display: grid;
   gap: 8px;
+}
+.daily {
+  margin-top: 30px;
 }
 .strip {
   display: grid;

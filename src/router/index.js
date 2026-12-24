@@ -1,13 +1,19 @@
 import { defineRouter } from '#q-app'
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { useGameStore } from '@/stores/game.js'
 import { useSettingsStore } from '@/stores/settings.js'
 import { loadTexts } from '@/utils/texts.js'
 import routes from './routes.js'
 
+/** Addresses from before version 2 looked like /#/bg/lessons/ocho. They still work. */
+function straighten(base) {
+  if (location.hash.startsWith('#/'))
+    history.replaceState(history.state, '', base.replace(/\/$/, '') + location.hash.slice(1))
+}
+
 export default defineRouter(({ store }) => {
-  const createHistory =
-    import.meta.env.QUASAR_VUE_ROUTER_MODE === 'history' ? createWebHistory : createWebHashHistory
+  const base = import.meta.env.QUASAR_VUE_ROUTER_BASE
+  straighten(base)
 
   const router = createRouter({
     scrollBehavior: (to, from, saved) => {
@@ -16,7 +22,7 @@ export default defineRouter(({ store }) => {
       return saved || { left: 0, top: 0 }
     },
     routes,
-    history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE),
+    history: createWebHistory(base),
   })
 
   const settings = useSettingsStore(store)

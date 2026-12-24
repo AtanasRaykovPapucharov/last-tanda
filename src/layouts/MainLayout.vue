@@ -11,12 +11,15 @@ import {
   symRoundedTheaters,
   symRoundedTune,
 } from '@quasar/extras/material-symbols-rounded'
+import DeviceNotice from '@/components/DeviceNotice.vue'
 import LangSwitch from '@/components/LangSwitch.vue'
 import LiveBars from '@/components/LiveBars.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useRadioStore } from '@/stores/radio.js'
+import { describe } from '@/utils/site.js'
+import { textOf } from '@/utils/texts.js'
 
-const { t } = useI18n({ useScope: 'global' })
+const { t, locale } = useI18n({ useScope: 'global' })
 const route = useRoute()
 const radio = useRadioStore()
 
@@ -26,13 +29,15 @@ const links = [
   { name: 'radio', icon: symRoundedRadio },
   { name: 'journal', icon: symRoundedTheaters },
 ]
-const active = computed(() => (route.name === 'lesson' ? 'lessons' : route.name))
+const PARENT = { lesson: 'lessons', practice: 'lessons', map: 'journal' }
+const active = computed(() => PARENT[route.name] || route.name)
 
-useMeta(() => ({
-  title: ['book', 'lessons', 'radio', 'journal', 'settings'].includes(active.value)
-    ? `${t(`nav.${active.value}`)} | ${t('app.title')}`
-    : t('app.title'),
-}))
+useMeta(() => {
+  const lang = locale.value
+  const content = { lang, t }
+  for (const part of ['lessons', 'story']) content[part] = textOf(part, lang)
+  return { title: describe({ name: route.name, slug: route.params.slug }, content).title }
+})
 </script>
 
 <template>
@@ -77,6 +82,8 @@ useMeta(() => ({
     <q-page-container>
       <router-view />
     </q-page-container>
+
+    <DeviceNotice />
 
     <!-- Hides while scrolling down, so it never sits on top of a picture or a step chart. -->
     <q-footer v-if="$q.screen.lt.md" reveal class="tabs">

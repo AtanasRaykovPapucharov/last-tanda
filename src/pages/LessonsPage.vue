@@ -1,10 +1,10 @@
 <script setup>
 import { computed } from 'vue'
-import { symRoundedCheckCircle } from '@quasar/extras/material-symbols-rounded'
+import { symRoundedCheckCircle, symRoundedTimer } from '@quasar/extras/material-symbols-rounded'
 import LessonDiagram from '@/components/LessonDiagram.vue'
-import { LESSONS, LEVELS } from '@/content/lessons/structure.js'
+import { LESSONS, LEVELS, TERMS } from '@/content/lessons/structure.js'
 import { useLessonsStore } from '@/stores/lessons.js'
-import { TERMS, useLessons } from '@/composables/useLessons.js'
+import { useLessons } from '@/composables/useLessons.js'
 
 const store = useLessonsStore()
 const lessons = useLessons()
@@ -23,6 +23,14 @@ const inks = { basic: 'paris', middle: 'bargain', advanced: 'stage', codes: 'aur
       <p class="muted">
         {{ $t('lessons.progress', { n: store.practised.length, total: LESSONS.length }) }}
       </p>
+      <q-btn
+        unelevated
+        no-caps
+        class="btn-main to-practice"
+        :icon="symRoundedTimer"
+        :to="{ name: 'practice' }"
+        :label="$t('nav.practice')"
+      />
     </header>
 
     <section v-for="g in groups" :key="g.level" :data-inks="inks[g.level]">
@@ -54,6 +62,10 @@ const inks = { basic: 'paris', middle: 'bargain', advanced: 'stage', codes: 'aur
 header {
   display: grid;
   gap: 12px;
+}
+.to-practice {
+  justify-self: start;
+  margin-top: 8px;
 }
 .intro {
   max-width: 38em;

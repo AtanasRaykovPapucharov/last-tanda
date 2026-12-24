@@ -35,6 +35,24 @@ export default [
         component: () => import('@/pages/SettingsPage.vue'),
       },
       {
+        path: 'practice',
+        name: 'practice',
+        meta: { texts: ['lessons'] },
+        component: () => import('@/pages/PracticePage.vue'),
+      },
+      {
+        path: 'map',
+        name: 'map',
+        meta: { texts: ['story', 'lessons'] },
+        component: () => import('@/pages/MapPage.vue'),
+      },
+      {
+        path: 'ending/:slug',
+        name: 'ending',
+        meta: { texts: ['story'] },
+        component: () => import('@/pages/EndingPage.vue'),
+      },
+      {
         path: 'journal',
         name: 'journal',
         meta: { texts: ['story'] },
