@@ -1,0 +1,185 @@
+/* Papers and inks the reader can choose from. Every combination of paper, ink
+   and mode keeps text at a contrast of 4.5:1 or better. The attributes work on
+   <body> and on any element inside it, which is how the swatches are drawn. */
+
+// name: (background, surface, ink, muted) for light, then for dark
+$papers: (
+  'fog': (
+    #e4e9e6,
+    #f1f4f0,
+    #16233a,
+    #4b586a,
+    #121d33,
+    #1a2843,
+    #eceee6,
+    #a9b4c4,
+  ),
+  'cream': (
+    #f0e8d6,
+    #f9f3e6,
+    #2b2118,
+    #665746,
+    #211a14,
+    #2d241b,
+    #f2e9d9,
+    #bfae98,
+  ),
+  'rose': (
+    #f1e2df,
+    #faf0ed,
+    #351a26,
+    #6d4d58,
+    #26131c,
+    #341c27,
+    #f6e6e4,
+    #c9a5af,
+  ),
+  'snow': (
+    #ffffff,
+    #f3f4f6,
+    #111111,
+    #555555,
+    #000000,
+    #14161a,
+    #f2f2f2,
+    #a8a8a8,
+  ),
+);
+
+@mixin paper($c, $from) {
+  --bg: #{nth($c, $from)};
+  --surface: #{nth($c, $from + 1)};
+  --art-paper: #{nth($c, $from + 1)};
+  --ink: #{nth($c, $from + 2)};
+  --muted: #{nth($c, $from + 3)};
+  --rule: color-mix(in srgb, #{nth($c, $from + 2)} 21%, transparent);
+}
+
+@each $name, $c in $papers {
+  [data-paper='#{$name}'] {
+    @include paper($c, 1);
+  }
+  .body--dark[data-paper='#{$name}'],
+  .body--dark [data-paper='#{$name}'] {
+    @include paper($c, 5);
+  }
+}
+
+// name: (leader, follower, accent) for light, then for dark
+$inks: (
+  chapters: (
+    #93173f,
+    #f29b8c,
+    #8a1538,
+    #c2355f,
+    #d9604e,
+    #f0b94a,
+  ),
+  malbec: (
+    #93173f,
+    #f29b8c,
+    #8a1538,
+    #c2355f,
+    #d9604e,
+    #ff9aa8,
+  ),
+  jacaranda: (
+    #6a58b8,
+    #f0889c,
+    #5a3fa6,
+    #8a78da,
+    #d95c78,
+    #b9a8ff,
+  ),
+  river: (
+    #1f6a8c,
+    #ec8c7e,
+    #0f5a7a,
+    #3d93bc,
+    #e0705f,
+    #7fd0f2,
+  ),
+  brass: (
+    #23705f,
+    #e9a93a,
+    #1d6152,
+    #3e9c86,
+    #d98f1e,
+    #f0b94a,
+  ),
+  film: (
+    #4a4a4a,
+    #a3a3a3,
+    #222222,
+    #7d7d7d,
+    #8f8f8f,
+    #f2f2f2,
+  ),
+);
+
+@each $name, $c in $inks {
+  [data-ink='#{$name}'] {
+    --ink-a: #{nth($c, 1)};
+    --ink-b: #{nth($c, 2)};
+    --accent: #{nth($c, 3)};
+    --on-accent: #fff;
+  }
+  .body--dark[data-ink='#{$name}'],
+  .body--dark [data-ink='#{$name}'] {
+    --ink-a: #{nth($c, 4)};
+    --ink-b: #{nth($c, 5)};
+    --accent: #{nth($c, 6)};
+    --on-accent: #16181d;
+  }
+}
+
+/* With "by chapter", each chapter is printed in its own pair of inks. */
+$chapters: (
+  london: (
+    #4f7487,
+    #e3ae33,
+    #7fa6ba,
+    #d99a1f,
+  ),
+  paris: (
+    #1f6a8c,
+    #ec8c7e,
+    #3d93bc,
+    #e0705f,
+  ),
+  bargain: (
+    #23705f,
+    #e9a93a,
+    #3e9c86,
+    #d98f1e,
+  ),
+  stage: (
+    #93173f,
+    #f29b8c,
+    #c2355f,
+    #d9604e,
+  ),
+  aurora: (
+    #6a58b8,
+    #f0889c,
+    #8a78da,
+    #d95c78,
+  ),
+  last: (
+    #223e78,
+    #f0904a,
+    #4d74c4,
+    #de6f26,
+  ),
+);
+
+@each $name, $c in $chapters {
+  [data-ink='chapters'] [data-inks='#{$name}'] {
+    --ink-a: #{nth($c, 1)};
+    --ink-b: #{nth($c, 2)};
+  }
+  .body--dark[data-ink='chapters'] [data-inks='#{$name}'] {
+    --ink-a: #{nth($c, 3)};
+    --ink-b: #{nth($c, 4)};
+  }
+}

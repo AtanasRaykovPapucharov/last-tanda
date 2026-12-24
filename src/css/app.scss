@@ -1,0 +1,217 @@
+@import '@fontsource-variable/piazzolla/standard.css';
+
+@import '@fontsource-variable/sofia-sans/wght.css';
+@import './looks.scss';
+
+/* Two inks on paper: --ink-a is the leader, --ink-b the follower.
+   Where they overlap, --overprint gives the third colour. */
+body {
+  --overprint: multiply;
+  --q-primary: var(--accent);
+  --q-dark-page: var(--bg);
+  --reading: 1.19rem;
+  --leading: 1.58;
+  --face: 'Piazzolla Variable', Georgia, serif;
+  --header: 58px;
+}
+
+.body--dark {
+  --overprint: screen;
+}
+
+[data-face='sans'] {
+  --face: 'Sofia Sans Variable', 'Segoe UI', sans-serif;
+}
+
+body {
+  font-family: var(--face);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1.06rem;
+  line-height: 1.5;
+  word-spacing: 0.035em;
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums;
+  text-rendering: optimizeLegibility;
+}
+
+.body--dark,
+.body--light {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 850;
+  letter-spacing: -0.012em;
+  word-spacing: 0.08em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.3rem, 1.5rem + 3.4vw, 4rem);
+}
+
+h2 {
+  font-size: clamp(1.55rem, 1.3rem + 1vw, 2.1rem);
+}
+
+h3 {
+  font-size: 1.22rem;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Quasar buttons, in the book's voice */
+.q-btn {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+.btn-main {
+  min-height: 54px;
+  padding: 10px 24px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-line {
+  min-height: 54px;
+  padding: 10px 22px;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.btn-quiet {
+  min-height: 48px;
+  padding: 8px 10px;
+  color: var(--ink);
+}
+
+.sheet-w {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 clamp(18px, 4.5vw, 48px);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Illustrations and step charts */
+.art,
+.chart {
+  display: block;
+  isolation: isolate;
+}
+
+.art,
+.chart {
+  .a {
+    fill: var(--ink-a);
+  }
+  .b {
+    fill: var(--ink-b);
+  }
+  .p {
+    fill: var(--art-paper);
+  }
+  .ink {
+    fill: var(--ink);
+  }
+  .a,
+  .b,
+  .sa,
+  .sb {
+    mix-blend-mode: var(--overprint);
+  }
+  .soft {
+    opacity: 0.32;
+  }
+  .sa,
+  .sb,
+  .sp,
+  .spa {
+    fill: none;
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  .sa {
+    stroke: var(--ink-a);
+  }
+  .sb {
+    stroke: var(--ink-b);
+  }
+  .sp {
+    stroke: var(--art-paper);
+    stroke-width: 4;
+  }
+  .spa {
+    stroke: var(--ink-a);
+    stroke-width: 2;
+    opacity: 0.55;
+  }
+}
+
+/* A book page: indented paragraphs, or spaced ones if the reader prefers. */
+.prose {
+  font-family: var(--face);
+  font-size: var(--reading);
+  line-height: var(--leading);
+  hanging-punctuation: first;
+}
+[data-paragraphs='indent'] .prose p + p {
+  text-indent: 1.35em;
+}
+[data-paragraphs='space'] .prose p + p {
+  margin-top: 0.95em;
+}
+
+.art .a.dot,
+.art .b.dot {
+  opacity: 0.55;
+}
+.art .a.dot {
+  fill: var(--dots-a);
+}
+.art .b.dot {
+  fill: var(--dots-b);
+}
+
+@mixin still {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    @include still;
+  }
+}
+
+body.still * {
+  @include still;
+}

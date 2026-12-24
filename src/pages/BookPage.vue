@@ -1,0 +1,312 @@
+<script setup>
+import { computed, nextTick, ref, watch } from 'vue'
+import { symRoundedUndo } from '@quasar/extras/material-symbols-rounded'
+import ChoiceList from '@/components/ChoiceList.vue'
+import CortinaScreen from '@/components/CortinaScreen.vue'
+import DanceFloor from '@/components/DanceFloor.vue'
+import LinkedText from '@/components/LinkedText.vue'
+import SceneArt from '@/components/SceneArt.vue'
+import StatMeters from '@/components/StatMeters.vue'
+import { ENDINGS, SCENES } from '@/content/story/structure.js'
+import { useGameStore } from '@/stores/game.js'
+import { useSettingsStore } from '@/stores/settings.js'
+import { useAwake } from '@/composables/useAwake.js'
+import { useStory } from '@/composables/useStory.js'
+import { fetchAhead } from '@/utils/pictures.js'
+
+const game = useGameStore()
+const settings = useSettingsStore()
+useAwake()
+const story = useStory()
+
+const prose = computed(() => story.value.scenes[game.scene])
+const paragraphs = computed(() =>
+  prose.value.text
+    .filter((p) => typeof p === 'string' || game.allowed(p.when))
+    .map((p) => p.text || p)
+    .map((p) => (p.includes(' | ') ? { credit: p.split(' | ') } : { text: p })),
+)
+const gainedStats = computed(() =>
+  settings.showStats ? Object.entries(game.gained?.stats || {}) : [],
+)
+const gainedClues = computed(() => game.gained?.clues || [])
+
+const heading = ref(null)
+const dancing = ref(null)
+const danceOpen = ref(false)
+
+function choose(choice) {
+  if (!choice.check) game.take(choice)
+  else if (settings.skipDances) settle(choice, game.stats[choice.check.stat] >= choice.check.min)
+  else {
+    dancing.value = choice
+    danceOpen.value = true
+  }
+}
+
+function settle(choice, passed) {
+  game.take(passed ? choice.pass : choice.fail)
+}
+
+function danced(passed) {
+  danceOpen.value = false
+  settle(dancing.value, passed)
+}
+
+/** Every scene one step away, so that its picture is ready before it is needed. */
+function nextScenes() {
+  const outcomes = game.current.choices.flatMap((c) => (c.check ? [c.pass, c.fail] : [c]))
+  return outcomes.flatMap((o) => (Array.isArray(o.to) ? o.to.map((r) => r.to) : [o.to]))
+}
+watch(
+  () => game.scene,
+  () => fetchAhead([...new Set(nextScenes().map((id) => SCENES[id].art))]),
+  { immediate: true },
+)
+
+// A new scene starts at the top, and screen readers hear its title.
+watch(
+  () => [game.scene, game.curtain],
+  async () => {
+    await nextTick()
+    window.scrollTo(0, 0)
+    heading.value?.focus({ preventScroll: true })
+  },
+)
+</script>
+
+<template>
+  <q-page class="book">
+    <CortinaScreen v-if="game.curtain" :chapter="game.chapter" @raised="game.raiseCurtain()" />
+
+    <article v-else class="scene" :data-inks="game.chapter">
+      <div v-if="settings.pictures !== 'none'" :class="['picture', settings.pictures]">
+        <Transition name="print">
+          <SceneArt :key="game.scene" :name="game.current.art" />
+        </Transition>
+      </div>
+
+      <div class="page">
+        <div class="text">
+          <p v-if="game.current.ending" class="muted">
+            {{ $t('book.ending', { n: ENDINGS.indexOf(game.scene) + 1, total: ENDINGS.length }) }}
+          </p>
+          <StatMeters v-else-if="settings.showStats" />
+
+          <h1 ref="heading" tabindex="-1">{{ prose.title }}</h1>
+
+          <p v-if="gainedStats.length || gainedClues.length" class="gained">
+            <span v-for="[s, n] in gainedStats" :key="s">{{ $t(`stats.${s}`) }} +{{ n }}</span>
+            <router-link v-for="c in gainedClues" :key="c" :to="{ name: 'journal' }">
+              {{ $t('book.clue', { title: story.clues[c].title }) }}
+            </router-link>
+          </p>
+
+          <div class="prose">
+            <template v-for="(p, i) in paragraphs" :key="`${game.scene}-${i}`">
+              <dl v-if="p.credit" class="credit">
+                <dt>{{ p.credit[0] }}</dt>
+                <dd>{{ p.credit[1] }}</dd>
+              </dl>
+              <LinkedText v-else :text="p.text" />
+            </template>
+          </div>
+
+          <ChoiceList v-if="!game.current.ending" @choose="choose" />
+
+          <div v-else class="after">
+            <q-btn
+              unelevated
+              no-caps
+              class="btn-main"
+              :label="$t('book.again')"
+              @click="game.restart()"
+            />
+            <q-btn
+              flat
+              no-caps
+              class="btn-line"
+              :label="$t('book.lastChoice')"
+              @click="game.stepBack()"
+            />
+            <q-btn
+              flat
+              no-caps
+              class="btn-quiet"
+              :to="{ name: 'journal' }"
+              :label="$t('book.journal')"
+            />
+          </div>
+
+          <q-btn
+            v-if="game.canStepBack && !game.current.ending"
+            flat
+            no-caps
+            class="btn-quiet undo"
+            :icon="symRoundedUndo"
+            :label="$t('book.back')"
+            @click="game.stepBack()"
+          />
+        </div>
+      </div>
+    </article>
+
+    <q-dialog v-model="danceOpen" :maximized="$q.screen.lt.md" persistent>
+      <div class="dance-frame">
+        <DanceFloor
+          :check="dancing.check"
+          :title="prose.title"
+          @done="danced"
+          @close="danceOpen = false"
+        />
+      </div>
+    </q-dialog>
+  </q-page>
+</template>
+
+<style scoped lang="scss">
+.book {
+  display: grid;
+}
+.scene {
+  min-width: 0;
+}
+.picture {
+  position: relative;
+  overflow: hidden;
+  background: var(--art-paper);
+  :deep(.art) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+.page {
+  min-width: 0;
+  padding: 22px clamp(18px, 5vw, 64px) 40px;
+}
+.text {
+  max-width: 41rem;
+}
+h1 {
+  padding: 14px 0 16px;
+  outline: none;
+}
+.gained {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 18px;
+  padding: 9px 0 9px 14px;
+  border-left: 5px solid var(--ink-b);
+  font-weight: 650;
+}
+.prose {
+  padding-bottom: 34px;
+}
+/* Closing credits, set the way they roll: role on the left, name on the right. */
+.credit {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 18px;
+  margin: 0;
+  line-height: 1.3;
+  padding: 0.28em 0;
+  dt {
+    text-align: right;
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    font-weight: 750;
+  }
+}
+.prose > p + .credit {
+  padding-top: 1.6em;
+}
+.prose > .credit + p {
+  padding-top: 1.4em;
+}
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 4px;
+}
+.undo {
+  margin: 14px 0 0 -4px;
+}
+
+/* One column: the picture above the text. */
+.picture {
+  height: 40svh;
+  min-height: 240px;
+  max-height: 440px;
+}
+.picture.small {
+  height: 22svh;
+  min-height: 150px;
+}
+
+/* Two columns: on a desktop, and on a phone held sideways. */
+@mixin spread {
+  .scene:has(.picture) {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+  .scene:has(.picture.small) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  }
+  .picture,
+  .picture.small {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 0;
+    max-height: none;
+  }
+}
+@media (max-height: 480px) and (min-width: 640px) {
+  @include spread;
+}
+@media (min-width: 1024px) {
+  @include spread;
+  .picture,
+  .picture.small {
+    top: var(--header);
+    height: calc(100svh - var(--header));
+  }
+  .page {
+    padding-top: clamp(32px, 6vh, 76px);
+    padding-bottom: 80px;
+  }
+  .scene:not(:has(.picture)) .text {
+    margin: 0 auto;
+  }
+}
+
+.print-enter-active {
+  transition: opacity 0.45s;
+}
+.print-leave-active {
+  transition: opacity 0.3s;
+}
+.print-enter-from,
+.print-leave-to {
+  opacity: 0;
+}
+
+.dance-frame {
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 1024px) {
+  .dance-frame {
+    width: min(1000px, 92vw);
+    max-width: none;
+    height: min(720px, 88vh);
+    max-height: none;
+  }
+}
+</style>
