@@ -2,6 +2,7 @@
 
 @import '@fontsource-variable/sofia-sans/wght.css';
 @import './looks.scss';
+@import './first.scss';
 
 /* Two inks on paper: --ink-a is the leader, --ink-b the follower.
    Where they overlap, --overprint gives the third colour. */
@@ -12,15 +13,24 @@ body {
   --reading: 1.19rem;
   --leading: 1.58;
   --face: 'Piazzolla Variable', Georgia, serif;
+  /* From the top of the font's box to just above its capital letters. */
+  --caps: 0.41em;
   --header: 58px;
 }
 
-.body--dark {
+@media (max-height: 480px) {
+  body {
+    --header: 51px;
+  }
+}
+
+[data-mode='dark'] {
   --overprint: screen;
 }
 
 [data-face='sans'] {
   --face: 'Sofia Sans Variable', 'Segoe UI', sans-serif;
+  --caps: 0.2em;
 }
 
 body {
@@ -52,6 +62,18 @@ h3 {
   text-wrap: balance;
 }
 
+h1:focus {
+  outline: none;
+}
+
+/* The heavier its letters, the narrower this typeface makes the space between words. */
+strong,
+.brand,
+.q-btn,
+.first-acts a {
+  word-spacing: 0.08em;
+}
+
 h1 {
   font-size: clamp(2.3rem, 1.5rem + 3.4vw, 4rem);
 }
@@ -68,6 +90,7 @@ h3 {
 
 p {
   margin: 0;
+  text-wrap: pretty;
 }
 
 a {

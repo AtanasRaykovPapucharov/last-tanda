@@ -10,7 +10,7 @@ import LiveBars from '@/components/LiveBars.vue'
 import RadioSet from '@/components/RadioSet.vue'
 import { STATIONS } from '@/content/radio.js'
 import { useRadioStore } from '@/stores/radio.js'
-import { device } from '@/utils/device.js'
+import { canSetVolume, device } from '@/utils/device.js'
 
 const { t, te, locale } = useI18n({ useScope: 'global' })
 const radio = useRadioStore()
@@ -58,7 +58,7 @@ const isActive = (s) => radio.isOn && s.id === radio.current?.id
           :label="radio.isOn ? $t('radio.stop') : $t('radio.play')"
           @click="radio.toggle()"
         />
-        <div class="volume">
+        <div v-if="canSetVolume" class="volume">
           <label id="radio-volume">{{ $t('radio.volume') }}</label>
           <q-slider
             :model-value="radio.volume"

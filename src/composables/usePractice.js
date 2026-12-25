@@ -19,14 +19,14 @@ export function usePractice() {
   function stop() {
     session?.stop()
     session = null
-    if (playing.value) radio.unhush()
+    if (playing.value) radio.unhush('practice')
     playing.value = false
     beat.value = null
   }
 
   function play() {
     session?.stop()
-    if (!playing.value) radio.hush()
+    radio.hush('practice')
     playing.value = true
     beat.value = null
     session = startPractice({

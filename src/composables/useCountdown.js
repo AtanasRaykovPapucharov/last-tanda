@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 
 /** Counts minutes down by the clock, so a sleeping tab does not lose time. */
 export function useCountdown(onUp) {
@@ -18,8 +18,7 @@ export function useCountdown(onUp) {
     onUp()
   }
   function run() {
-    if (!left.value) return
-    clearInterval(timer)
+    if (running.value || !left.value) return
     end = Date.now() + left.value * 1000
     running.value = true
     timer = setInterval(tick, 250)
@@ -28,7 +27,7 @@ export function useCountdown(onUp) {
     halt()
     left.value = minutes * 60
   }
-  onBeforeUnmount(halt)
+  onScopeDispose(halt)
 
   const clock = computed(
     () => `${Math.floor(left.value / 60)}:${String(left.value % 60).padStart(2, '0')}`,

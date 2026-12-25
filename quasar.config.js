@@ -7,7 +7,7 @@ const base = `/${(process.env.BASE_PATH || '').replace(/^\/|\/$/g, '')}/`.replac
 
 export default defineConfig((ctx) => {
   return {
-    boot: ['i18n', 'theme'],
+    boot: ['i18n', 'theme', 'first'],
     css: ['app.scss'],
     extras: [],
 
@@ -22,7 +22,10 @@ export default defineConfig((ctx) => {
           '@intlify/unplugin-vue-i18n/vite',
           {
             ssr: ctx.mode.ssr || ctx.mode.ssg,
-            include: [ctx.appPaths.resolve.app('src/i18n')],
+            // Compiled during the build, so the compiler itself stays out of the app.
+            include: [ctx.appPaths.resolve.app('src/i18n/*/index.js')],
+            dropMessageCompiler: ctx.prod,
+            fullInstall: false,
           },
         ],
       ],
@@ -47,7 +50,6 @@ export default defineConfig((ctx) => {
       config: {
         brand: {},
       },
-      iconSet: 'svg-material-symbols-rounded',
       plugins: ['Dark', 'Meta'],
     },
 

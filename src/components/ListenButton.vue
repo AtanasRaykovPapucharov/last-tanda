@@ -50,12 +50,14 @@ onBeforeUnmount(() => mine.value && stop())
       :aria-label="$t('listen.stop')"
       @click="stop()"
     />
+    <p v-if="now.failed === owner" class="muted" role="alert">{{ $t('listen.failed') }}</p>
   </div>
 </template>
 
 <style scoped>
 .listen {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   margin-left: -10px;
 }

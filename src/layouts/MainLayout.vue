@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMeta } from 'quasar'
 import { useI18n } from 'vue-i18n'
@@ -32,6 +32,22 @@ const links = [
 const PARENT = { lesson: 'lessons', practice: 'lessons', map: 'journal' }
 const active = computed(() => PARENT[route.name] || route.name)
 
+/** Moves the keyboard and the screen reader to the heading of the page. */
+function toHeading() {
+  const heading = document.querySelector('main h1')
+  if (!heading) return
+  heading.tabIndex = -1
+  heading.focus({ preventScroll: true })
+}
+// A new page announces itself. The book does this by itself, scene by scene.
+watch(
+  () => [route.name, route.params.slug],
+  async () => {
+    await nextTick()
+    if (route.name !== 'book') toHeading()
+  },
+)
+
 useMeta(() => {
   const lang = locale.value
   const content = { lang, t }
@@ -42,6 +58,7 @@ useMeta(() => {
 
 <template>
   <q-layout view="hHh lpR fFf">
+    <button type="button" class="skip" @click="toHeading">{{ $t('nav.skip') }}</button>
     <q-header :reveal="$q.screen.lt.md" class="bar">
       <div class="sheet-w bar-in">
         <router-link class="brand" :to="{ name: 'home' }">{{ $t('app.title') }}</router-link>
@@ -83,10 +100,10 @@ useMeta(() => {
       <router-view />
     </q-page-container>
 
-    <DeviceNotice />
-
+    <DeviceNotice v-if="$q.screen.gt.sm" />
     <!-- Hides while scrolling down, so it never sits on top of a picture or a step chart. -->
-    <q-footer v-if="$q.screen.lt.md" reveal class="tabs">
+    <q-footer v-else reveal class="tabs">
+      <DeviceNotice />
       <nav :aria-label="$t('nav.main')">
         <router-link
           v-for="l in links"
@@ -104,6 +121,22 @@ useMeta(() => {
 </template>
 
 <style scoped lang="scss">
+.skip {
+  position: fixed;
+  z-index: 4000;
+  top: 8px;
+  left: 8px;
+  padding: 10px 18px;
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip:focus-visible {
+  transform: none;
+}
 .bar {
   background: var(--bg);
   color: var(--ink);
@@ -189,6 +222,10 @@ useMeta(() => {
   .bar-in {
     gap: 8px;
   }
+  .tools :deep(.q-btn) {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 /* A phone held sideways: one slim line instead of icon over label. */
 @media (max-height: 480px) {
@@ -199,13 +236,13 @@ useMeta(() => {
     justify-content: center;
     min-height: 44px;
   }
-  .bar-in {
-    min-height: 48px;
-  }
 }
 @media (max-width: 359px) {
   .brand {
     font-size: 0.9rem;
+  }
+  .tools :deep(.lang a) {
+    min-width: 36px;
   }
 }
 </style>

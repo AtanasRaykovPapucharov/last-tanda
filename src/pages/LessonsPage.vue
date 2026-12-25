@@ -84,7 +84,7 @@ ul {
   padding: 0;
   list-style: none;
 }
-a {
+ul a {
   display: grid;
   grid-template-columns: 92px 1fr;
   gap: 18px;
@@ -103,7 +103,7 @@ strong {
   line-height: 1.12;
   letter-spacing: -0.012em;
 }
-a:hover strong {
+ul a:hover strong {
   text-decoration: underline;
   text-decoration-thickness: 3px;
   text-decoration-color: var(--accent);
@@ -121,7 +121,7 @@ a:hover strong {
     gap: 34px 30px;
     padding-top: 28px;
   }
-  a {
+  ul a {
     grid-template-columns: 1fr;
     align-items: start;
     gap: 12px;

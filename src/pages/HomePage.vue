@@ -132,12 +132,12 @@ h1 {
   clip-path: inset(0 -100vw);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 639px), (max-width: 1023px) and (min-height: 481px) {
   .words {
     display: contents;
   }
   .cover {
-    padding: 22px 20px 34px;
+    padding: 22px clamp(18px, 4.5vw, 48px) 34px;
     grid-template-columns: 100%;
   }
   h1 {
@@ -147,39 +147,91 @@ h1 {
     mix-blend-mode: var(--overprint);
     color: var(--ink-a);
   }
+  /* A square, so that the drawing is never cropped at the hats and the shoes. */
   .pic {
     grid-row: 2;
-    height: min(94vw, 46svh);
-    min-height: 260px;
+    justify-self: center;
+    width: max(260px, min(94vw, 46svh));
+    height: max(260px, min(94vw, 46svh));
     margin-top: clamp(-120px, -14vw, 0px);
   }
   .lead {
     padding-top: 18px;
   }
 }
+/* One under the other, whatever the font: nothing moves when the font arrives. */
+@media (max-width: 420px) {
+  .acts {
+    display: grid;
+    justify-items: start;
+  }
+}
+/* On a wider sheet the couple stands beside the last word of the title, not under it. */
+@media (min-width: 480px) and (max-width: 1023px) and (min-height: 481px) {
+  .pic {
+    justify-self: end;
+    margin-right: 3vw;
+  }
+}
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), (min-width: 640px) and (max-height: 480px) {
   .cover {
     min-height: calc(100svh - var(--header));
   }
+  /* As large as the sheet allows with both heads and all four shoes on it. */
   .pic {
     position: absolute;
-    inset: 0 0 0 auto;
-    width: 56%;
+    top: 0;
+    right: max(0px, calc(28vw - (100svh - var(--header)) / 2));
+    width: min(56vw, calc(100svh - var(--header)));
     height: 100%;
   }
+  /* The title may run over the dancers, but below the chin, never across a face. */
   .words {
     position: relative;
-    align-content: center;
-    gap: 26px;
+    align-content: end;
+    gap: 20px;
+    padding-bottom: min(12svh, 110px);
   }
   h1 {
-    font-size: clamp(6rem, 11.4vw, 11.5rem);
+    font-size: clamp(5.4rem, min(9.9vw, 18svh), 10.4rem);
     color: var(--ink-a);
     mix-blend-mode: var(--overprint);
   }
   .lead {
     max-width: 26em;
+  }
+  .acts {
+    padding-top: 10px;
+  }
+}
+/* A phone held sideways: the same spread, small enough to be seen whole. */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 480px) {
+  .cover {
+    min-height: calc(100svh - var(--header) - 45px);
+  }
+  .pic {
+    right: 5vw;
+    width: calc(100svh - var(--header) - 45px);
+  }
+  .words {
+    align-content: center;
+    gap: 10px;
+    padding-block: 12px;
+  }
+  h1 {
+    font-size: clamp(3.2rem, 7.4vw, 4.6rem);
+  }
+  .lead {
+    max-width: min(29em, calc(90vw - 76svh + 73px));
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .acts {
+    padding-top: 0;
+    .q-btn {
+      min-height: 46px;
+    }
   }
 }
 

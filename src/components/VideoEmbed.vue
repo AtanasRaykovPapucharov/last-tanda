@@ -1,17 +1,29 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { symRoundedPlayArrow } from '@quasar/extras/material-symbols-rounded'
+import { useNarrator } from '@/composables/useNarrator.js'
+import { usePractice } from '@/composables/usePractice.js'
+import { useRadioStore } from '@/stores/radio.js'
 
 const props = defineProps({
   id: { type: String, required: true },
   n: { type: Number, default: 1 },
   title: { type: String, default: '' },
 })
+const radio = useRadioStore()
+const practice = usePractice()
+const narrator = useNarrator()
 const loaded = ref(false)
-watch(
-  () => props.id,
-  () => (loaded.value = false),
-)
+const who = `video-${props.id}`
+
+/** The video has music and words of its own. */
+function load() {
+  practice.stop()
+  narrator.stop()
+  radio.hush(who)
+  loaded.value = true
+}
+onBeforeUnmount(() => loaded.value && radio.unhush(who))
 </script>
 
 <template>
@@ -31,7 +43,7 @@ watch(
       class="load"
       :icon="symRoundedPlayArrow"
       :label="$t('lessons.videoLoad', { n })"
-      @click="loaded = true"
+      @click="load"
     />
   </div>
 </template>

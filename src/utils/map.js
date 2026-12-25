@@ -46,8 +46,8 @@ export const ROWS = [
   [['rehearsal', 28]],
   [['wings', 24]],
   [
-    ['applause', 11],
-    ['stumble', 37],
+    ['applause', 10],
+    ['stumble', 40],
   ],
   [['bridge', 24]],
   [['bridgesign', 11]],

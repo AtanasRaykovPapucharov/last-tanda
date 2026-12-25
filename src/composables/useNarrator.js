@@ -1,6 +1,7 @@
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRadioStore } from '@/stores/radio.js'
 import { useSettingsStore } from '@/stores/settings.js'
+import { duck } from '@/utils/audio.js'
 import { canSpeak, onVoices, read, voicesFor } from '@/utils/speech.js'
 
 /** One reader for the whole app, so two pages never talk at once. */
@@ -10,6 +11,8 @@ const now = reactive({
   // Who asked for the reading, and which of its paragraphs is being read.
   owner: null,
   part: null,
+  // The text that the device refused to read.
+  failed: null,
 })
 // Counts the arrivals of new voices, to refresh whatever depends on them.
 const voices = ref(0)
@@ -27,31 +30,39 @@ export function useNarrator() {
     session?.stop()
     session = null
     Object.assign(now, { status: 'idle', owner: null, part: null })
-    radio.unhush()
+    duck(false)
+    radio.unhush('voice')
   }
 
   function start(owner, parts) {
     const locale = settings.locale
     const own = voicesFor(locale)
     session?.stop()
-    if (now.status === 'idle') radio.hush()
-    Object.assign(now, { status: 'reading', owner, part: null })
+    radio.hush('voice')
+    // The music of an exercise goes on, quietly, under the voice.
+    duck(true)
+    Object.assign(now, { status: 'reading', owner, part: null, failed: null })
     session = read(parts, {
       locale,
       voice: own.find((v) => v.voiceURI === settings.voices[locale]) || own[0],
       rate: RATES[settings.voiceRate] || 1,
       onPart: (part) => (now.part = part),
       onEnd: stop,
-      onError: stop,
+      onError: () => {
+        stop()
+        now.failed = owner
+      },
     })
   }
 
   function pause() {
     session?.pause()
     now.status = 'paused'
+    duck(false)
   }
   function resume() {
     now.status = 'reading'
+    duck(true)
     session?.resume()
   }
 
@@ -61,6 +72,9 @@ export function useNarrator() {
     else if (now.status === 'reading') pause()
     else resume()
   }
+
+  // In another language the words on the page are no longer the ones being read.
+  watch(() => settings.locale, stop)
 
   let forget
   onMounted(() => (forget = onVoices(() => voices.value++)))

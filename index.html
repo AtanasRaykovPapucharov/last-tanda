@@ -14,7 +14,40 @@
     <link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96x96.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-icon-180x180.png" />
   </head>
-  <body>
+  <!-- The looks of a first visit; the script below corrects them for this reader. -->
+  <body data-mode="light" data-paper="fog" data-ink="chapters" data-face="serif">
+    <!-- Paper, inks, type and language before the first paint, as in src/boot/theme.js. The bare
+         address of the site shows the cover at once, see door() in scripts/pages.js. vercel.json
+         allows this script by its fingerprint; after a change, npm test prints the new one. -->
+    <script>
+      !(function (b, d, s) {
+        try {
+          s = JSON.parse(localStorage.getItem('last-tanda:settings'))
+        } catch (e) {}
+        s = s || {}
+        d.mode = s.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        d.paper = s.paper || 'fog'
+        d.ink = s.ink || 'chapters'
+        d.face = s.face || 'serif'
+        d.tongue =
+          s.locale ||
+          (/(^|,)bg/i.test(navigator.languages) ||
+          Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Sofia'
+            ? 'bg'
+            : 'en')
+        if (/\/(bg|en)(\/|$)|[^/]$/.test(location.pathname)) d.inside = ''
+        document.documentElement.style.colorScheme = d.mode
+        document.querySelector('meta[name=theme-color]').content = getComputedStyle(b)
+          .getPropertyValue('--bg')
+          .trim()
+      })(document.body, document.body.dataset)
+    </script>
     <!-- quasar:entry-point -->
+    <p class="first-note" role="alert">
+      <span lang="bg">Страницата не се зареди докрай. Провери връзката и я отвори пак.</span>
+      <span lang="en"
+        >The page didn’t load completely. Check your connection and open it again.</span
+      >
+    </p>
   </body>
 </html>

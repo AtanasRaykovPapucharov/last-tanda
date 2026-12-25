@@ -11,6 +11,10 @@ async function register() {
   let updating = false
   const registration = await worker.register(import.meta.env.QUASAR_SERVICE_WORKER_FILE)
 
+  // Asks the browser not to clear the story when space runs short. Firefox would show
+  // the reader a question about it, the others decide by themselves.
+  if (!/firefox/i.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {})
+
   const offer = (waiting) => {
     if (!waiting || !worker.controller) return
     device.update = () => {
@@ -39,6 +43,9 @@ async function register() {
   })
 }
 
-if ('serviceWorker' in navigator)
+if ('serviceWorker' in navigator) {
   // After the page has loaded, so that saving the book does not slow it down.
-  window.addEventListener('load', () => register().catch(() => {}), { once: true })
+  const start = () => register().catch(() => {})
+  if (document.readyState === 'complete') start()
+  else window.addEventListener('load', start, { once: true })
+}

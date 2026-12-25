@@ -2,6 +2,7 @@ import { defineRouter } from '#q-app'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useGameStore } from '@/stores/game.js'
 import { useSettingsStore } from '@/stores/settings.js'
+import { device } from '@/utils/device.js'
 import { loadTexts } from '@/utils/texts.js'
 import routes from './routes.js'
 
@@ -9,6 +10,19 @@ import routes from './routes.js'
 function straighten(base) {
   if (location.hash.startsWith('#/'))
     history.replaceState(history.state, '', base.replace(/\/$/, '') + location.hash.slice(1))
+}
+
+/** True the first time in a while, so that a page that never loads is not reloaded forever. */
+function firstTry(path) {
+  const key = 'last-tanda:reload'
+  try {
+    const last = JSON.parse(sessionStorage.getItem(key))
+    if (last?.path === path && Date.now() - last.time < 30000) return false
+    sessionStorage.setItem(key, JSON.stringify({ path, time: Date.now() }))
+    return true
+  } catch {
+    return false
+  }
 }
 
 export default defineRouter(({ store }) => {
@@ -25,22 +39,37 @@ export default defineRouter(({ store }) => {
     history: createWebHistory(base),
   })
 
+  /**
+   * A file of the next page did not arrive. Either there is no connection, or a new
+   * edition has replaced the files while this page was open; then a fresh start helps.
+   */
+  function lost(to) {
+    const { href } = router.resolve(to)
+    if (navigator.onLine && firstTry(href)) location.assign(href)
+    else device.trouble = true
+  }
+  router.onError((error, to) => lost(to))
+
   const settings = useSettingsStore(store)
   const game = useGameStore(store)
   router.beforeEach(async (to) => {
     const { lang } = to.params
-    if (!lang) return to.path === '/' ? `/${settings.locale}` : true
+    if (!lang) {
+      // Even a door that leads nowhere speaks the language of its address.
+      const spoken = to.path.match(/^\/(bg|en)(?:\/|$)/)
+      if (spoken) settings.locale = spoken[1]
+      return to.path === '/' ? `/${settings.locale}` : true
+    }
+    const parts = [...(to.meta.texts || [])]
+    // The cover mentions the scene where the reader stopped.
+    if (to.name === 'home' && game.started) parts.push('story')
     try {
-      const parts = [...(to.meta.texts || [])]
-      // The cover mentions the scene where the reader stopped.
-      if (to.name === 'home' && game.started) parts.push('story')
       await loadTexts(lang, parts)
     } catch {
-      // Offline: stay in the language that is already here.
-      return lang === settings.locale
-        ? true
-        : { ...to, params: { ...to.params, lang: settings.locale } }
+      lost(to)
+      return false
     }
+    device.trouble = false
     settings.locale = lang
     return true
   })

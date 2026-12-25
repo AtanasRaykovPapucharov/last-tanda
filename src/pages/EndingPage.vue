@@ -83,6 +83,18 @@ h1 {
   gap: 12px;
   padding-top: 18px;
 }
+/* A tablet has room for nearly the whole drawing. */
+@media (min-width: 600px) and (min-height: 900px) {
+  .pic {
+    height: 60svh;
+  }
+}
+@media (max-width: 420px) {
+  .acts {
+    display: grid;
+    justify-items: start;
+  }
+}
 @media (min-width: 1024px), (max-height: 480px) and (min-width: 640px) {
   .ending {
     grid-template-columns: 1fr 1fr;

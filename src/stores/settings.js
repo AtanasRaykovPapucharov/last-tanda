@@ -2,6 +2,12 @@ import { defineStore } from 'pinia'
 
 const matches = (query) => typeof window !== 'undefined' && window.matchMedia?.(query).matches
 
+/**
+ * On the first visit: Bulgarian for anyone who reads it or lives where it is spoken.
+ * The script at the top of index.html has already found out.
+ */
+const motherTongue = () => document.body.dataset.tongue || 'bg'
+
 /** How the book looks and behaves, apart from language and mode. */
 const defaults = () => ({
   // Look
@@ -31,9 +37,15 @@ const defaults = () => ({
 })
 
 export const useSettingsStore = defineStore('settings', {
-  persist: true,
+  persist: {
+    // Every tab speaks the language of its own address.
+    follow: (saved) => {
+      delete saved.locale
+      return saved
+    },
+  },
   state: () => ({
-    locale: 'bg',
+    locale: motherTongue(),
     // Two modes only. The system preference decides just the first visit.
     theme: matches('(prefers-color-scheme: dark)') ? 'dark' : 'light',
     ...defaults(),

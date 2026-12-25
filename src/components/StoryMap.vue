@@ -101,6 +101,17 @@ const visited = (chapter) => scenes.value.some((s) => s.seen && s.chapter === ch
 </template>
 
 <style scoped lang="scss">
+/* Paper behind the words, so that the roads do not run through them. Each line has a
+   strip of its own, a little higher than the line, from the top of the capital letters:
+   if it began any higher, it would hide the tails of the letters in the line above. */
+@mixin strip($line) {
+  background: linear-gradient(var(--bg) 0 0) 0 var(--caps) / 100% $line no-repeat;
+  // The font's box ends before the next strip begins.
+  padding-bottom: 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 .map {
   position: relative;
   max-width: 720px;
@@ -136,7 +147,7 @@ h2 {
   line-height: 1.1;
   span {
     padding-right: 10px;
-    background: var(--bg);
+    @include strip(1.15em);
   }
 }
 .muted {
@@ -172,12 +183,9 @@ button {
   line-height: 1.12;
   text-align: center;
   text-wrap: balance;
-  // Only the words cover the line behind them, not the whole box.
   span {
     padding: 0 4px;
-    background: var(--bg);
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    @include strip(1.17em);
   }
 }
 .seen svg {
@@ -217,6 +225,13 @@ button {
 }
 button:hover .name {
   text-decoration: underline;
+}
+/* On a phone the names break sooner, so that neighbours keep their distance. */
+@media (max-width: 480px) {
+  button {
+    width: 92px;
+    margin-left: -46px;
+  }
 }
 .sr {
   position: absolute;

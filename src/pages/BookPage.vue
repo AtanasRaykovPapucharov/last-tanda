@@ -1,5 +1,5 @@
 <script setup>
-import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { symRoundedShare, symRoundedUndo } from '@quasar/extras/material-symbols-rounded'
 import ChoiceList from '@/components/ChoiceList.vue'
@@ -9,7 +9,7 @@ import LinkedText from '@/components/LinkedText.vue'
 import ListenButton from '@/components/ListenButton.vue'
 import SceneArt from '@/components/SceneArt.vue'
 import StatMeters from '@/components/StatMeters.vue'
-import { ENDINGS, SCENES } from '@/content/story/structure.js'
+import { CHAPTERS, ENDINGS, SCENES } from '@/content/story/structure.js'
 import { useGameStore } from '@/stores/game.js'
 import { useSettingsStore } from '@/stores/settings.js'
 import { useAwake } from '@/composables/useAwake.js'
@@ -61,10 +61,25 @@ watch(spokenAt, (i) => {
     behavior: settings.isStill() ? 'auto' : 'smooth',
   })
 })
+/** What the curtain says between two chapters. */
+const curtain = computed(() => {
+  const { title, place, seconds, fragment } = story.value.chapters[game.chapter]
+  const number = t('book.tanda', {
+    n: CHAPTERS.indexOf(game.chapter) + 1,
+    total: CHAPTERS.length,
+  })
+  return [`${number}. ${title}. ${place}.`, `${seconds}. ${fragment}`, `${t('book.raise')}.`]
+})
 function readAlong() {
-  if (settings.readScenes && !game.curtain && narrator.can() !== 'no')
-    narrator.start(game.scene, aloud.value)
+  if (!settings.readScenes || narrator.can() === 'no') return
+  if (game.curtain) narrator.start(`curtain-${game.chapter}`, curtain.value)
+  else narrator.start(game.scene, aloud.value)
 }
+function raise() {
+  narrator.stop()
+  game.raiseCurtain()
+}
+onBeforeUnmount(narrator.stop)
 
 const EndingCard = defineAsyncComponent(() => import('@/components/EndingCard.vue'))
 const sharing = ref(false)
@@ -116,7 +131,7 @@ watch(
 
 <template>
   <q-page class="book">
-    <CortinaScreen v-if="game.curtain" :chapter="game.chapter" @raised="game.raiseCurtain()" />
+    <CortinaScreen v-if="game.curtain" :chapter="game.chapter" @raised="raise" />
 
     <article v-else class="scene" :data-inks="game.chapter">
       <div v-if="settings.pictures !== 'none'" :class="['picture', settings.pictures]">

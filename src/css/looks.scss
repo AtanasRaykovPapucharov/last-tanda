@@ -59,8 +59,8 @@ $papers: (
   [data-paper='#{$name}'] {
     @include paper($c, 1);
   }
-  .body--dark[data-paper='#{$name}'],
-  .body--dark [data-paper='#{$name}'] {
+  [data-mode='dark'][data-paper='#{$name}'],
+  [data-mode='dark'] [data-paper='#{$name}'] {
     @include paper($c, 5);
   }
 }
@@ -124,8 +124,8 @@ $inks: (
     --accent: #{nth($c, 3)};
     --on-accent: #fff;
   }
-  .body--dark[data-ink='#{$name}'],
-  .body--dark [data-ink='#{$name}'] {
+  [data-mode='dark'][data-ink='#{$name}'],
+  [data-mode='dark'] [data-ink='#{$name}'] {
     --ink-a: #{nth($c, 4)};
     --ink-b: #{nth($c, 5)};
     --accent: #{nth($c, 6)};
@@ -178,7 +178,7 @@ $chapters: (
     --ink-a: #{nth($c, 1)};
     --ink-b: #{nth($c, 2)};
   }
-  .body--dark[data-ink='chapters'] [data-inks='#{$name}'] {
+  [data-mode='dark'][data-ink='chapters'] [data-inks='#{$name}'] {
     --ink-a: #{nth($c, 3)};
     --ink-b: #{nth($c, 4)};
   }

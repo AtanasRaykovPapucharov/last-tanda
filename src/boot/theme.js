@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/stores/settings.js'
 import { setVolume } from '@/utils/audio.js'
 import { LEADINGS, TEXT_SIZES } from '@/utils/looks.js'
 
+/** The first lines of index.html do the same before the app has loaded. Keep them alike. */
 export default defineBoot(({ store }) => {
   const settings = useSettingsStore(store)
   const { body, documentElement } = document
@@ -13,6 +14,7 @@ export default defineBoot(({ store }) => {
     Dark.set(settings.isDark)
     documentElement.style.colorScheme = settings.theme
     Object.assign(body.dataset, {
+      mode: settings.theme,
       paper: settings.paper,
       ink: settings.ink,
       face: settings.face,

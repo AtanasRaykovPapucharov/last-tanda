@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { existsSync } from 'node:fs'
-import { render, siteUrl } from '../scripts/pages.js'
+import { existsSync, readFileSync } from 'node:fs'
+import { door, fingerprint, nowhere, render, siteUrl } from '../scripts/pages.js'
 import { LESSONS, TERMS } from '../src/content/lessons/structure.js'
 import { SCENES } from '../src/content/story/structure.js'
 import { isRoad, LINES, PLACES, retrace, ROADS } from '../src/utils/map.js'
 import { buildPlan, dayKey, lastDays, MINUTES } from '../src/utils/plan.js'
-import { describe, endingId, LANGS, PAGES } from '../src/utils/site.js'
+import { addressOf, describe, endingId, LANGS, PAGES } from '../src/utils/site.js'
 import { pieces, spoken } from '../src/utils/speech.js'
 
 const today = '2026-12-24'
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
 
 test('every scene has one place on the map, and roads only lead down or sideways', () => {
   assert.deepEqual(Object.keys(PLACES).sort(), Object.keys(SCENES).sort())
@@ -120,8 +121,47 @@ test('a page is written with its own head, and full links only when the site is 
   const live = render(shell, 'bg', page, { site: 'https://tanda.bg', base: '/' })
   assert.match(live, /rel="canonical" href="https:\/\/tanda\.bg\/bg\/lessons\/ocho"/)
   assert.match(live, /hreflang="en" href="https:\/\/tanda\.bg\/en\/lessons\/ocho"/)
-  assert.match(live, /<noscript><h1>/)
   assert.equal(siteUrl({ VERCEL_PROJECT_PRODUCTION_URL: 'a.vercel.app' }), 'https://a.vercel.app')
   assert.equal(siteUrl({ SITE_URL: 'https://b.bg/' }), 'https://b.bg')
   assert.equal(siteUrl({}), '')
+})
+
+// As Quasar builds it.
+const shell = read('index.html')
+  .replace('<!-- quasar:entry-point -->', '<div id="q-app"></div>')
+  .replace(/<%= (\w+) %>/g, (_, key) => JSON.parse(read('package.json'))[key] ?? 'x')
+
+test('the bare address has the cover in both languages and a picture for sharing', () => {
+  const html = door(shell, { site: 'https://tanda.bg', base: '/tango/' })
+  assert.match(html, /<title>Последната танда \/ The Last Tanda<\/title>/)
+  assert.match(html, /<div lang="bg"><div class="first first-home">/)
+  assert.match(html, /<div lang="en"><div class="first first-home">/)
+  assert.match(html, /rel="canonical" href="https:\/\/tanda\.bg\/tango\/"/)
+  const image = html.match(/og:image" content="https:\/\/tanda\.bg\/tango\/([^"]+)"/)[1]
+  assert.ok(existsSync(new URL(`../public/${image}`, import.meta.url)), image)
+  assert.match(nowhere(shell, { base: '/tango/' }), /<noscript>.*href="\/tango\/bg".*\/tango\/en"/)
+})
+
+test('before the app arrives, every address can already be read', () => {
+  const known = new Set(LANGS.flatMap((l) => PAGES.map((p) => `/${addressOf(l, p)}`)))
+  for (const lang of LANGS)
+    for (const page of PAGES) {
+      const html = render(shell, lang, page, { site: '', base: '/' })
+      const name = `${lang} ${page.name} ${page.slug || ''}`
+      assert.equal(html.match(/<h1/g)?.length, 1, name)
+      const body = html.slice(html.indexOf('<div id="q-app">'))
+      assert.doesNotMatch(body, /undefined|\[object|\{\w+\}|\[\[/, name)
+      const links = [...body.matchAll(/<a[^>]* href="([^"]+)"/g)].map((m) => m[1])
+      assert.ok(links.length >= 5, name)
+      for (const link of links) assert.ok(known.has(link), `${name}: ${link}`)
+    }
+})
+
+test('the security policy lets the script at the top of the page run', () => {
+  const { headers } = JSON.parse(read('vercel.json'))
+  const policy = headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy')
+  assert.ok(
+    policy.value.includes(`'${fingerprint(read('index.html'))}'`),
+    fingerprint(read('index.html')),
+  )
 })

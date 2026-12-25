@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   symRoundedArrowBack,
@@ -15,20 +15,16 @@ import { findLesson, TERMS } from '@/content/lessons/structure.js'
 import { useLessonsStore } from '@/stores/lessons.js'
 import { useSettingsStore } from '@/stores/settings.js'
 import { useAwake } from '@/composables/useAwake.js'
-import { useCountdown } from '@/composables/useCountdown.js'
 import { useLessons } from '@/composables/useLessons.js'
 import { usePracticeSession } from '@/composables/usePractice.js'
+import { useWorkout } from '@/composables/useWorkout.js'
 import { ending } from '@/utils/audio.js'
-import { dayKey, lastDays, MINUTES } from '@/utils/plan.js'
+import { MINUTES } from '@/utils/plan.js'
 
 const { t, locale } = useI18n({ useScope: 'global' })
 const store = useLessonsStore()
 const settings = useSettingsStore()
 const lessons = useLessons()
-const practice = usePracticeSession()
-// The phone lies on a chair while the reader dances.
-useAwake({ always: true })
-
 const inks = { basic: 'paris', middle: 'bargain', advanced: 'stage', codes: 'aurora' }
 const minutes = computed(() => MINUTES.map((n) => ({ value: n, label: t('workout.min', { n }) })))
 const company = computed(() => [
@@ -36,7 +32,7 @@ const company = computed(() => [
   { value: true, label: t('workout.companies.pair') },
 ])
 const week = computed(() =>
-  lastDays(store.days, dayKey()).map(({ day, danced }) => ({
+  store.week.map(({ day, danced }) => ({
     day,
     danced,
     name: new Intl.DateTimeFormat(locale.value, { weekday: 'short', timeZone: 'UTC' }).format(
@@ -45,33 +41,25 @@ const week = computed(() =>
   })),
 )
 
-const session = computed(() => store.session)
-const done = computed(() => session.value && session.value.index >= session.value.items.length)
-const item = computed(() => (done.value ? null : session.value?.items[session.value.index]))
+store.wake()
+document.addEventListener('visibilitychange', store.wake)
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', store.wake))
+
+const { session, item, done, isLast, left, clock, running, play, pause, begin, next, quit } =
+  useWorkout({
+    store,
+    music: usePracticeSession(),
+    onUp() {
+      ending(settings.sound)
+      if (settings.vibrate) navigator.vibrate?.([180, 120, 360])
+    },
+  })
 const lesson = computed(() => item.value && findLesson(item.value.slug))
-const isLast = computed(() => session.value?.index === session.value?.items.length - 1)
+// The phone lies on a chair while the reader dances.
+useAwake(() => !!item.value)
 
-const { left, clock, running, set, run, halt } = useCountdown(() => {
-  practice.stop()
-  ending(settings.sound)
-})
+// Every new exercise starts at the top, and screen readers hear its name.
 const heading = ref(null)
-
-function play() {
-  run()
-  practice.play()
-}
-function pause() {
-  halt()
-  practice.stop()
-}
-// Whoever stops the music stops the clock too, and the other way round.
-watch(practice.playing, (on) => {
-  if (on && left.value && !running.value) run()
-  if (!on && running.value) halt()
-})
-
-watch(item, (now) => now && set(now.minutes), { immediate: true })
 watch(
   () => [session.value?.index, !session.value],
   async () => {
@@ -80,19 +68,6 @@ watch(
     heading.value?.focus({ preventScroll: true })
   },
 )
-
-function begin() {
-  store.begin()
-  play()
-}
-function next() {
-  pause()
-  if (!store.finish(item.value.slug)) play()
-}
-function quit() {
-  pause()
-  store.quit()
-}
 </script>
 
 <template>
@@ -190,7 +165,7 @@ function quit() {
       </section>
 
       <section>
-        <h2>{{ $t('workout.today') }}</h2>
+        <h2>{{ $t(done ? 'workout.more' : 'workout.today') }}</h2>
         <ol class="plan">
           <li v-for="p in store.plan" :key="p.slug">
             <LessonDiagram :diagram="findLesson(p.slug).diagram" mini class="mini" />

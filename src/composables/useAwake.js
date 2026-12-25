@@ -1,14 +1,18 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useSettingsStore } from '@/stores/settings.js'
 
-/** Keeps the screen on while a page is open: always, or if the reader asked for it. */
-export function useAwake({ always = false } = {}) {
+/**
+ * Keeps the screen on while a page is open: if the reader asked for it in the
+ * settings, or whenever `needed` returns true.
+ */
+export function useAwake(needed) {
   const settings = useSettingsStore()
+  const wish = needed || (() => settings.awake)
   let lock = null
   let left = false
 
   async function update() {
-    const wanted = (always || settings.awake) && !left && document.visibilityState === 'visible'
+    const wanted = wish() && !left && document.visibilityState === 'visible'
     if (!wanted) {
       lock?.release()
       lock = null
@@ -17,7 +21,7 @@ export function useAwake({ always = false } = {}) {
     if (lock && !lock.released) return
     try {
       const fresh = await navigator.wakeLock?.request('screen')
-      if (left) fresh?.release()
+      if (left || !wish()) fresh?.release()
       else lock = fresh
     } catch {
       // Low battery or no support: the screen follows the phone's own rules.
@@ -33,5 +37,5 @@ export function useAwake({ always = false } = {}) {
     document.removeEventListener('visibilitychange', update)
     update()
   })
-  watch(() => settings.awake, update)
+  watch(wish, update)
 }

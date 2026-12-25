@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { symRoundedDownload } from '@quasar/extras/material-symbols-rounded'
 import InkSwatch from '@/components/InkSwatch.vue'
 import ListenButton from '@/components/ListenButton.vue'
+import SavedCopy from '@/components/SavedCopy.vue'
 import SceneArt from '@/components/SceneArt.vue'
 import SettingChoice from '@/components/SettingChoice.vue'
 import SettingToggle from '@/components/SettingToggle.vue'
@@ -258,6 +259,7 @@ function restart() {
           />
           <p class="muted note">{{ $t('settings.defaultsHelp') }}</p>
         </div>
+        <SavedCopy />
       </section>
     </div>
   </q-page>

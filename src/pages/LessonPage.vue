@@ -73,7 +73,7 @@ watch(() => route.params.slug, practice.stop)
           :label="$t('lessons.all')"
         />
         <q-btn
-          v-if="store.session"
+          v-if="store.underWay"
           flat
           no-caps
           class="btn-quiet"

@@ -73,6 +73,7 @@ export function read(parts, { locale, voice, rate = 1, onPart, onEnd, onError })
   )
   let at = 0
   let turn = 0
+  let patience
 
   function next() {
     if (at >= queue.length) return onEnd()
@@ -82,24 +83,34 @@ export function read(parts, { locale, voice, rate = 1, onPart, onEnd, onError })
     words.lang = voice?.lang || TAGS[locale]
     if (voice) words.voice = voice
     words.rate = rate
+    words.onstart = () => clearTimeout(patience)
     words.onend = () => {
       if (mine !== turn) return
+      clearTimeout(patience)
       at++
       next()
     }
     words.onerror = (event) => {
       if (mine !== turn || ['canceled', 'interrupted'].includes(event.error)) return
-      turn++
+      halt()
       onError?.(event.error)
     }
     onPart(part)
     engine.speak(words)
+    // A phone without a voice for the language says nothing, not even that it failed.
+    clearTimeout(patience)
+    patience = setTimeout(() => {
+      if (mine !== turn) return
+      halt()
+      onError?.('silent')
+    }, 8000)
     // Chrome may be left paused by an earlier page.
     engine.resume()
   }
 
   function halt() {
     turn++
+    clearTimeout(patience)
     engine.cancel()
   }
 

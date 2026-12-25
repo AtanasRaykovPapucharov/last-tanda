@@ -1,24 +1,40 @@
 /**
  * A small orquesta tipica made of oscillators: bandoneon, violins, piano and
- * double bass in a dance hall. It works on any audio context, live or offline.
+ * double bass in a dance hall. It works on any audio context, live or offline,
+ * and always plays at the same level: the volume is turned after it.
  */
 const hz = (note) => 440 * 2 ** ((note - 69) / 12)
 
-export function createBand(ctx) {
-  const out = ctx.createGain()
-  const squeeze = ctx.createDynamicsCompressor()
-  squeeze.threshold.value = -16
-  squeeze.ratio.value = 3
-  squeeze.attack.value = 0.004
-  squeeze.release.value = 0.16
-  out.connect(squeeze).connect(ctx.destination)
+/**
+ * The volume knob and the speaker behind it. Loud peaks are rounded off gently
+ * where they would otherwise crackle; everything quieter passes untouched.
+ */
+export function createSpeaker(ctx) {
+  const REACH = 1.8
+  const SAFE = 0.78
+  const knob = ctx.createGain()
+  const fold = ctx.createGain()
+  fold.gain.value = 1 / REACH
+  const round = ctx.createWaveShaper()
+  round.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+    const x = (i / 2048 - 1) * REACH
+    const over = Math.abs(x) - SAFE
+    return over <= 0 ? x : Math.sign(x) * (SAFE + (1 - SAFE) * Math.tanh(over / (1 - SAFE)))
+  })
+  knob.connect(fold).connect(round).connect(ctx.destination)
+  return knob
+}
+
+/** What every band on one audio context can share, so that a new one starts at once. */
+const shelf = new WeakMap()
+function supplies(ctx) {
+  if (shelf.has(ctx)) return shelf.get(ctx)
 
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
   const grain = noise.getChannelData(0)
   for (let i = 0; i < grain.length; i++) grain[i] = Math.random() * 2 - 1
 
   // The hall: a good second of soft, darkening echo.
-  const hall = ctx.createConvolver()
   const echo = ctx.createBuffer(2, ctx.sampleRate * 1.2, ctx.sampleRate)
   for (const channel of [0, 1]) {
     const data = echo.getChannelData(channel)
@@ -30,6 +46,33 @@ export function createBand(ctx) {
       data[i] = soft * (1 - t) ** 3.2
     }
   }
+
+  const wave = (amounts) =>
+    ctx.createPeriodicWave(new Float32Array(amounts.length + 1), new Float32Array([0, ...amounts]))
+  const set = {
+    noise,
+    echo,
+    reedWave: wave([1, 0.7, 0.62, 0.4, 0.36, 0.24, 0.2, 0.14, 0.12, 0.08, 0.06, 0.05, 0.03]),
+    stringWave: wave([1, 0.5, 0.36, 0.26, 0.2, 0.16, 0.13, 0.11, 0.09, 0.08, 0.06, 0.05]),
+    hammerWave: wave([1, 0.42, 0.2, 0.16, 0.08, 0.06, 0.03, 0.02]),
+    deepWave: wave([1, 0.5, 0.22, 0.1, 0.05]),
+  }
+  shelf.set(ctx, set)
+  return set
+}
+
+export function createBand(ctx, destination = ctx.destination) {
+  const out = ctx.createGain()
+  const squeeze = ctx.createDynamicsCompressor()
+  squeeze.threshold.value = -16
+  squeeze.ratio.value = 3
+  squeeze.attack.value = 0.004
+  squeeze.release.value = 0.16
+  out.connect(squeeze).connect(destination)
+
+  const { noise, echo, reedWave, stringWave, hammerWave, deepWave } = supplies(ctx)
+
+  const hall = ctx.createConvolver()
   hall.buffer = echo
   const wet = ctx.createGain()
   wet.gain.value = 0.55
@@ -57,13 +100,6 @@ export function createBand(ctx) {
     fader.connect(toHall).connect(hall)
     return input
   }
-
-  const wave = (amounts) =>
-    ctx.createPeriodicWave(new Float32Array(amounts.length + 1), new Float32Array([0, ...amounts]))
-  const reedWave = wave([1, 0.7, 0.62, 0.4, 0.36, 0.24, 0.2, 0.14, 0.12, 0.08, 0.06, 0.05, 0.03])
-  const stringWave = wave([1, 0.5, 0.36, 0.26, 0.2, 0.16, 0.13, 0.11, 0.09, 0.08, 0.06, 0.05])
-  const hammerWave = wave([1, 0.42, 0.2, 0.16, 0.08, 0.06, 0.03, 0.02])
-  const deepWave = wave([1, 0.5, 0.22, 0.1, 0.05])
 
   const seats = {
     bandoneon: section(

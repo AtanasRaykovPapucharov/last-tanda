@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { buildPlan, dayKey } from '@/utils/plan.js'
+import { buildPlan, dayKey, lastDays } from '@/utils/plan.js'
 
 export const useLessonsStore = defineStore('lessons', {
   persist: { pick: ['practised', 'log', 'days', 'minutes', 'pair'] },
@@ -10,12 +10,17 @@ export const useLessonsStore = defineStore('lessons', {
     days: [],
     minutes: 10,
     pair: false,
+    today: dayKey(),
     // The session under way: { items, index }. It survives a look at another page.
     session: null,
   }),
   getters: {
     isPractised: (s) => (slug) => s.practised.includes(slug),
-    plan: (s) => buildPlan({ ...s, today: dayKey() }),
+    plan: (s) => buildPlan(s),
+    /** The last seven days, today included. */
+    week: (s) => lastDays(s.days, s.today),
+    /** A session has been started and not finished. */
+    underWay: (s) => !!s.session && s.session.index < s.session.items.length,
   },
   actions: {
     toggle(slug) {
@@ -23,17 +28,21 @@ export const useLessonsStore = defineStore('lessons', {
         ? this.practised.filter((s) => s !== slug)
         : [...this.practised, slug]
     },
+    /** An installed app may stay open overnight. */
+    wake() {
+      this.today = dayKey()
+    },
     begin() {
+      this.wake()
       this.session = { items: this.plan, index: 0 }
     },
-    /** Notes the exercise and moves on. True when that was the last one. */
+    /** Notes the exercise and moves on to the next one. */
     finish(slug) {
-      const today = dayKey()
-      this.log[slug] = today
+      this.wake()
+      this.log[slug] = this.today
       if (!this.practised.includes(slug)) this.practised.push(slug)
-      if (!this.days.includes(today)) this.days = [...this.days, today].slice(-60)
+      if (!this.days.includes(this.today)) this.days = [...this.days, this.today].slice(-60)
       this.session.index++
-      return this.session.index >= this.session.items.length
     },
     quit() {
       this.session = null
